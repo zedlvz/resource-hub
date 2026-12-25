@@ -7,7 +7,6 @@ import type { FilterValues } from "@/components/ResourceFilters";
 import { CountUp } from "@/components/effects/CountUp/CountUp";
 import FadeContent from "@/components/effects/FadeContent/FadeContent";
 import { ClickSparkWrap, GlareWrap, StarCtaLink } from "@/components/effects/MotionPrimitives";
-import { PageNoise } from "@/components/effects/PageNoise";
 import { ResourceFiltersMotion } from "@/components/resources/ResourceFiltersMotion";
 import { ResourcesSortTabs } from "@/components/resources/ResourcesSortTabs";
 import { ResourcesBackground } from "@/components/resources/ResourcesBackground";
@@ -101,7 +100,6 @@ export default async function ResourcesPage({
   return (
     <div className="space-y-5">
       <ResourcesBackground />
-      <PageNoise />
 
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-5">
         <div className="min-w-0 flex-1 basis-72">

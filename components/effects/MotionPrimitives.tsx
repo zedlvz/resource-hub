@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import ClickSpark from "@/components/effects/ClickSpark/ClickSpark";
 import GlareHover from "@/components/effects/GlareHover/GlareHover";
 import Magnet from "@/components/effects/Magnet/Magnet";
-import StarBorder from "@/components/effects/StarBorder/StarBorder";
 
 export function ClickSparkWrap({
   children,
@@ -89,24 +88,12 @@ export function StarCtaLink({
   magnet?: boolean;
 }) {
   const link = (
-    <StarBorder
-      as={Link}
+    <Link
       href={href}
-      color="#e0343a"
-      trailColor="#e0343a"
-      backgroundColor="#130607"
-      textColor="#f7ecec"
-      borderColor="rgba(224, 52, 58, 0.45)"
-      theme="dark"
-      thickness={1.2}
-      radius={6}
-      glow={0}
-      sparkle={false}
-      className="hover:border-dusk-accent"
-      style={{ padding: "0 16px", height: 40, minHeight: 40, fontSize: 13, fontWeight: 500 }}
+      className="inline-flex h-10 min-h-10 items-center justify-center rounded-md border border-dusk-line-strong bg-dusk-bg px-4 text-13 font-medium text-dusk-ink transition-colors hover:border-dusk-accent hover:text-dusk-accent-ink"
     >
       {children}
-    </StarBorder>
+    </Link>
   );
   return magnet ? <MagnetWrap>{link}</MagnetWrap> : link;
 }

@@ -119,7 +119,7 @@ export function HomeBackground() {
           elevation={1}
           tilt={38}
           glow={0}
-          depthOfField={0.35}
+          depthOfField={0}
           fog={0.4}
           brightness={0.95}
           opacity={0.9}

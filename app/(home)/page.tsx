@@ -4,18 +4,9 @@ import { ArrowRight } from "lucide-react";
 import AnimatedContent from "@/components/effects/AnimatedContent/AnimatedContent";
 import { BackgroundToggle } from "@/components/effects/BackgroundToggle";
 import { CountUp } from "@/components/effects/CountUp/CountUp";
-import { LogoLoop, type LogoItem } from "@/components/effects/LogoLoop/LogoLoop";
-import {
-  ClickSparkWrap,
-  GlareWrap,
-  MagnetWrap,
-  StarCtaLink,
-} from "@/components/effects/MotionPrimitives";
-import { PageNoise } from "@/components/effects/PageNoise";
-import ShinyText from "@/components/effects/ShinyText/ShinyText";
+import { GlareWrap, StarCtaLink } from "@/components/effects/MotionPrimitives";
 import ScrollReveal from "@/components/effects/ScrollReveal/ScrollReveal";
 import { CategoryWheel } from "@/components/home/CategoryWheel";
-import { FeaturedSpiral, type SpiralResource } from "@/components/home/FeaturedSpiral";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { HomeBackground } from "@/components/home/HomeBackground";
 import { HotTenList } from "@/components/home/HotTenList";
@@ -81,20 +72,6 @@ export default async function HomePage() {
     { label: "累计浏览", value: stats._sum.viewsCount ?? 0 },
   ];
 
-  const spiralResources: SpiralResource[] = Array.from(
-    new Map([...featured, ...hot.items].map((item) => [item.id, item])).values(),
-  ).map((item) => ({ id: item.id, name: item.name, categorySlug: item.category.slug }));
-
-  const logoItems: LogoItem[] = categories.map((category) => ({
-    node: (
-      <span className="flex h-9 w-9 items-center justify-center rounded-md border border-dusk-line bg-dusk-bg text-base font-semibold text-dusk-accent-ink">
-        {category.name.slice(0, 1)}
-      </span>
-    ),
-    title: category.name,
-    href: `/resources?category=${encodeURIComponent(category.slug)}`,
-  }));
-
   const sections = [
     {
       key: "featured",
@@ -121,14 +98,11 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8">
-      <PageNoise />
       <HomeBackground />
 
       <section className="border-b border-dusk-line pb-6">
         <div className="flex justify-end">
-          <MagnetWrap strength={0.18} maxOffset={4}>
-            <BackgroundToggle />
-          </MagnetWrap>
+          <BackgroundToggle />
         </div>
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           <BlurText
@@ -139,9 +113,9 @@ export default async function HomePage() {
             duration={220}
           />
           <div className="mt-6 flex w-full justify-center">
-            <ClickSparkWrap className="w-full max-w-xl">
+            <div className="w-full max-w-xl">
               <HeroSearch className="w-full" />
-            </ClickSparkWrap>
+            </div>
           </div>
           <dl className="mt-6 flex w-full flex-wrap items-center justify-center gap-x-8 gap-y-2 border-t border-dusk-line pt-4">
             {statsItems.map((item) => (
@@ -154,21 +128,21 @@ export default async function HomePage() {
             ))}
           </dl>
         </div>
-        {logoItems.length > 0 ? (
-          <div className="mx-auto mt-5 max-w-4xl border-t border-dusk-line/60 pt-4 text-dusk-secondary">
-            <LogoLoop
-              logos={logoItems}
-              speed={50}
-              logoHeight={36}
-              gap={30}
-              pauseOnHover
-              fadeOut
-              fadeOutWidth={0.12}
-              labels="below"
-              intro={false}
-              ariaLabel="资源分类快捷入口"
-            />
-          </div>
+        {categories.length > 0 ? (
+          <nav
+            aria-label="资源分类快捷入口"
+            className="mx-auto mt-5 flex max-w-4xl flex-wrap justify-center gap-2 border-t border-dusk-line pt-4"
+          >
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                href={`/resources?category=${encodeURIComponent(category.slug)}`}
+                className="inline-flex h-8 items-center rounded-full border border-dusk-line bg-dusk-surface px-3 text-12 text-dusk-ink-secondary transition-colors hover:border-dusk-line-strong hover:text-dusk-accent-ink"
+              >
+                {category.name}
+              </Link>
+            ))}
+          </nav>
         ) : null}
       </section>
 
@@ -195,12 +169,7 @@ export default async function HomePage() {
         <AnimatedContent trigger="scroll" duration={0.24} distance={18} blur={0} once>
           <section aria-labelledby="home-weekly-picks" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <ScrollReveal {...scrollRevealProps("home-weekly-picks")}>本周收录刊</ScrollReveal>
-                <p className="mt-1 text-13 text-dusk-muted">
-                  编辑精选 8 款值得投入时间的工具；未配图条目采用本地分类示意封面。
-                </p>
-              </div>
+              <ScrollReveal {...scrollRevealProps("home-weekly-picks")}>本周收录刊</ScrollReveal>
             </div>
             <WeeklyPicks items={weeklyPicks} />
           </section>
@@ -227,15 +196,6 @@ export default async function HomePage() {
             <section key={section.key} aria-labelledby={`home-${section.key}`}>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div className="min-w-0">
-                  {section.key === "latest" ? (
-                    <ShinyText
-                      text="最近收录"
-                      color="var(--dusk-accent-ink)"
-                      shineColor="#e0343a"
-                      glow={0}
-                      className="eyebrow mb-1"
-                    />
-                  ) : null}
                   <ScrollReveal {...scrollRevealProps(`home-${section.key}`)}>
                     {section.title}
                   </ScrollReveal>
@@ -243,24 +203,20 @@ export default async function HomePage() {
                 {section.key === "featured" ? (
                   <StarCtaLink href={section.href}>{section.linkLabel}</StarCtaLink>
                 ) : (
-                  <ClickSparkWrap>
-                    <Button
-                      asChild
-                      variant="ghost"
-                      size="sm"
-                      className="h-10 shrink-0 px-2 text-dusk-accent-ink hover:bg-dusk-surface hover:text-dusk-ink sm:h-8"
-                    >
-                      <Link href={section.href}>
-                        {section.linkLabel}
-                        <ArrowRight aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  </ClickSparkWrap>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="h-10 shrink-0 px-2 text-dusk-accent-ink hover:bg-dusk-surface hover:text-dusk-ink sm:h-8"
+                  >
+                    <Link href={section.href}>
+                      {section.linkLabel}
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
+                  </Button>
                 )}
               </div>
-              {section.key === "featured" && spiralResources.length > 0 ? (
-                <FeaturedSpiral resources={spiralResources} />
-              ) : section.items.length === 0 ? (
+              {section.items.length === 0 ? (
                 <EmptyState
                   kind="empty"
                   tone="dusk"

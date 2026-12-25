@@ -2,24 +2,24 @@
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
-const STORAGE_KEY = "bg-anim-enabled";
+const STORAGE_KEY = "bg-anim-enabled-v2";
 const CHANGE_EVENT = "bg-anim-change";
 
 function readStoredEnabled(): boolean {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw !== "0" && raw !== "false";
+    return raw === "1" || raw === "true";
   } catch {
-    return true;
+    return false;
   }
 }
 
-/** 背景动效开关：localStorage 持久化，默认开启，跨组件同步。 */
+/** 背景动效开关：localStorage 持久化，默认关闭以减轻首屏 GPU/CPU 压力，跨组件同步。 */
 export function useBackgroundEnabled(): {
   enabled: boolean;
   setEnabled: (value: boolean) => void;
 } {
-  const [enabled, setEnabledState] = useState(true);
+  const [enabled, setEnabledState] = useState(false);
 
   useEffect(() => {
     setEnabledState(readStoredEnabled());

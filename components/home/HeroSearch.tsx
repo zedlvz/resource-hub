@@ -4,17 +4,20 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import CurvedInput from "@/components/effects/CurvedInput/CurvedInput";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-/** 首页 Hero 搜索：CurvedInput 弧形输入栏 + 路由跳转到资源列表。 */
+/** 首页 Hero 搜索：直边清晰输入栏 + 标准按钮 + 路由跳转到资源列表。 */
 export function HeroSearch({ className }: { className?: string }) {
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function submit(value: string) {
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const params = new URLSearchParams();
-    const trimmed = value.trim();
+    const trimmed = keyword.trim();
     if (trimmed) params.set("keyword", trimmed);
     startTransition(() => {
       router.push(params.size ? `/resources?${params.toString()}` : "/resources");
@@ -22,31 +25,29 @@ export function HeroSearch({ className }: { className?: string }) {
   }
 
   return (
-    <CurvedInput
-      className={className}
-      width="100%"
-      value={keyword}
-      onChange={setKeyword}
-      onSubmit={submit}
-      type="search"
-      name="keyword"
-      ariaLabel="搜索资源"
-      placeholder="搜索软件、插件或 AI 工具"
-      buttonText={pending ? "搜索中..." : "搜索"}
-      bend={16}
-      height={48}
-      cornerRadius={8}
-      borderWidth={1}
-      fontSize={14}
-      shadowSize="none"
-      backgroundColor="var(--dusk-surface)"
-      textColor="var(--dusk-ink)"
-      placeholderColor="var(--dusk-ink-muted)"
-      borderColor="var(--dusk-line-strong)"
-      buttonColor="var(--dusk-accent-strong)"
-      buttonTextColor="var(--surface)"
-      iconColor="var(--dusk-accent)"
-      icon={<Search x={-6} y={-6} size={12} strokeWidth={2.4} color="var(--surface)" />}
-    />
+    <form
+      role="search"
+      onSubmit={onSubmit}
+      className={cn("flex w-full items-center gap-2.5", className)}
+    >
+      <div className="relative min-w-0 flex-1">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-dusk-muted"
+        />
+        <Input
+          type="search"
+          name="keyword"
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          placeholder="搜索软件、插件或 AI 工具"
+          aria-label="搜索资源"
+          className="h-12 rounded-lg border-dusk-line-strong bg-dusk-surface pl-10 text-14 text-dusk-ink placeholder:text-dusk-muted focus-visible:border-dusk-accent"
+        />
+      </div>
+      <Button type="submit" size="lg" loading={pending} className="h-12 shrink-0 px-6">
+        {pending ? "搜索中..." : "搜索"}
+      </Button>
+    </form>
   );
 }
