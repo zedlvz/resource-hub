@@ -19,6 +19,9 @@
 - **限流与安全**：签发按用户限流（每分钟最多 5 次）；核销失败按客户端 IP 限流（10 次/分钟后 429，成功清零），内存 Map 计数仅在单进程单实例且前置反代强制覆写 `X-Forwarded-For` 时有效，多实例扩容需改共享存储。
 - **小助手安装包完整性头与元数据同步**：`/api/assistant-package` 的 200 本地流与 307 跳转均返回 `X-Package-Size-Bytes`、`X-Package-Sha256`，统一取自 `lib/downloads/assistant-release.ts`（当前 `SiteLinkAssistant-v1.3.4-bridge-win-x64.zip`：`ASSISTANT_PACKAGE_SIZE_BYTES = 229032737`，SHA-256 `ed7a9c65b4834a8dfb88676442911a0504531320b3c98f13a7ee726f09f51dfd`）。每次重打包小助手必须同步更新文件名、`ASSISTANT_PACKAGE_SIZE_BYTES`（用字节整数，以实际文件为准）、`ASSISTANT_PACKAGE_SHA256` 与大小展示标签；下载端以最终出流响应的 SHA-256 实测值核对文件，不依赖跳转响应的 `Content-Length`（Next 15 流式响应为 `chunked`）。
 - **相关环境变量**（详见 `.env.example`）：`DOWNLOAD_SECRET_KEY`（解压密码 AES-256-GCM 密钥）、`PAIR_CODE_HMAC_SECRET`（配对码 HMAC 密钥）、`ASSISTANT_DOWNLOAD_URL`（可选，307 外链）、`ASSISTANT_PACKAGE_PATH`（可选，本地 zip 路径；不配外链也不配路径时代码回退开发机固定构建路径，服务器上无此文件会返回 503 `PACKAGE_NOT_READY`）、`NEXT_PUBLIC_ASSISTANT_REPO_URL`（可选，小助手公开源码仓库链接）。
+- **官方代码仓与小助手发布地址**：
+  - 本站源码（公开）：<https://github.com/zedlvz/resource-hub>
+  - 小助手源码与安装包 Release（公开）：<https://github.com/zedlvz/site-link-assistant>，当前安装包直链 <https://github.com/zedlvz/site-link-assistant/releases/download/v1.3.4/SiteLinkAssistant-v1.3.4-bridge-win-x64.zip>（已验证匿名可下与哈希一致）。本地 `.env` 已填好对应两个变量；部署上线时须在托管平台同步配置 `ASSISTANT_DOWNLOAD_URL` 与 `NEXT_PUBLIC_ASSISTANT_REPO_URL` 并重新构建。
 
 ## 致谢 / 许可
 

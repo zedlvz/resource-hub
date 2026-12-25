@@ -78,8 +78,8 @@
 - **上线阶段六新增前置项（未完成不得开下载中心配对）**：
   - 服务器环境变量必须配置 `PAIR_CODE_HMAC_SECRET`（≥32 字符随机值）与 `DOWNLOAD_SECRET_KEY`（64 位 hex）；生成后填入托管平台密钥管理，不提交 git。密钥轮换会立即使未用配对码失效。
   - 迁移到生产库前确认无正在配对的用户（迁移会清空全部历史配对码，用户需重新生成）。
-  - **安装包生产分发**：默认 `DEFAULT_PACKAGE_PATH` 指向本机 `C:\Users\LVZ\WorkBuddy\yunx-6d-work\dist\...zip`，在服务器上不存在；免费 PaaS 也无法持久托管 229MB zip。上线前须将 `SiteLinkAssistant-v1.3.4-bridge-win-x64.zip` 传到 GitHub Release / 对象存储并配置 `ASSISTANT_DOWNLOAD_URL`（307 外链），或配置服务器实际 `ASSISTANT_PACKAGE_PATH`。
-  - **包重打包同步规矩**：每次更新小助手 zip 后必须同时更新 `assistant-release.ts` 的文件名、`ASSISTANT_PACKAGE_SIZE_BYTES`（用 `(Get-Item zip).Length` 实测值，别手抄）、`ASSISTANT_PACKAGE_SHA256` 与 `ASSISTANT_PACKAGE_SIZE_LABEL`，并同步 `.env` 中指向的外链目标。
+  - **安装包生产分发（外链已就绪，线上环境变量待填）**：小助手安装包已上传到公开仓 Release：<https://github.com/zedlvz/site-link-assistant/releases/tag/v1.3.4>，公开直链 `https://github.com/zedlvz/site-link-assistant/releases/download/v1.3.4/SiteLinkAssistant-v1.3.4-bridge-win-x64.zip`（已实测匿名 302→200、`Content-Length: 229032737`、Range 请求 206 正常）。本地 `.env` 的 `ASSISTANT_DOWNLOAD_URL` 已填入该直链；**生产托管平台（如 Vercel/Neon 环境变量面板）仍需配置同名 `ASSISTANT_DOWNLOAD_URL`**，否则服务器会回退本机 `DEFAULT_PACKAGE_PATH` 报 503。
+  - **包重打包同步规矩**：每次更新小助手 zip 后必须同时更新 `assistant-release.ts` 的文件名、`ASSISTANT_PACKAGE_SIZE_BYTES`（用 `(Get-Item zip).Length` 实测值，别手抄）、`ASSISTANT_PACKAGE_SHA256` 与 `ASSISTANT_PACKAGE_SIZE_LABEL`，新建对应 tag 的 GitHub Release 并同步 `.env` / 线上 `ASSISTANT_DOWNLOAD_URL` 指向的外链目标。
   - 限流共享化（后续扩容时）：当前核销失败计数与签发配额在单进程内存 Map 且采信 `x-forwarded-for` 首段；多实例或裸暴露端口时须改 DB/Redis 共享计数，并由 Nginx `proxy_set_header X-Forwarded-For $remote_addr`（或明确可信代理链）覆写。
-  - 小助手公开源码仓库上线：如需在「我的下载」页展示源码入口，配置 `NEXT_PUBLIC_ASSISTANT_REPO_URL`（当前留空时页面显示“源码仓库将在正式发布时开放”）。
-  - Git 与仓库状态：`resource-hub` 本地目录尚未初始化 git 仓库，GitHub `zedlvz` 名下也无对应远端仓库（只有 `api-drift-guard` 与 2024 年的私有 `ZED`）；若后续要推 GitHub 备份/托管构建，须先确认 `.gitignore` 排除 `.env`、`.pgdata/`、`.next/`、`.workbuddy/`，并确认仓库私有性。
+  - **小助手公开源码仓库已上线**：<https://github.com/zedlvz/site-link-assistant>（公开，含 6D 桥接修改后的干净 Kotlin/Gradle 源码、LICENSE、README 与 `SHA256SUMS.txt`，不含本机 JDK/Gradle 工具链缓存与编译产物）。本地 `.env` 的 `NEXT_PUBLIC_ASSISTANT_REPO_URL` 已配置为该地址；生产构建环境也需配置同名变量并重新构建（`NEXT_PUBLIC_` 在构建期内联），「我的下载」页“公开源码仓库”链接才会显示。
+  - **Git 与 GitHub 同步状态（已打通）**：`resource-hub` 本地已初始化 git（`main` 分支）并推送到公开仓 <https://github.com/zedlvz/resource-hub>，远端已配置 `origin`，本地 git 配置了 `http.sslBackend=schannel`（走通 Steam++ hosts 加速）与 GCM 凭证（已完成 GitHub 官方设备码授权，后续可直接 `git push`）。`.gitignore` 已补充忽略 `/.workbuddy/`、`/review-shots/`、`/brand-preview/` 等目录，`.env` 与本地数据库目录均已排除未上传。小助手源码暂存副本位于 `%TEMP%\site-link-assistant-repo`（可删，后续改动以源工程为准另推）。
