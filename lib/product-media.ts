@@ -68,5 +68,5 @@ export function getProductLogoUrl(input: MatchInput): string | null {
 export function getProductCoverUrl(
   input: MatchInput & { coverUrl?: string | null },
 ): string | null {
-  return input.coverUrl || findProductMedia(input)?.cover || null;
+  return findProductMedia(input)?.cover || input.coverUrl || null;
 }

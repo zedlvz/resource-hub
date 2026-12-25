@@ -19,7 +19,18 @@ export function SiteFrame({ header, index, footer, children }: SiteFrameProps) {
     return <div className="theme-dusk min-h-screen bg-canvas text-ink">{children}</div>;
   }
 
-  const hideIndex = pathname === "/" || pathname === "/tools" || pathname.startsWith("/tools/");
+  const isHome = pathname === "/";
+  const hideIndex = isHome || pathname === "/tools" || pathname.startsWith("/tools/");
+
+  if (isHome) {
+    return (
+      <div className="theme-dusk relative isolate flex min-h-screen flex-col bg-black text-white">
+        {header}
+        <main className="min-w-0 flex-1">{children}</main>
+        {footer}
+      </div>
+    );
+  }
 
   return (
     <div className="theme-dusk relative isolate flex min-h-screen flex-col bg-canvas text-ink">
