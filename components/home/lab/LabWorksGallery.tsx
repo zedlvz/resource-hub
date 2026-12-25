@@ -9,7 +9,8 @@ import type { ResourceCardData } from "@/lib/resource-service";
 function formatDate(input: Date | string) {
   const d = typeof input === "string" ? new Date(input) : input;
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  // 统一 UTC 格式化，避免服务端（UTC）与浏览器（本地时区）跨天导致 hydration 文本不一致
+  return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
 /** 环形最短偏移：返回 item 相对当前 active 的位置差 */
