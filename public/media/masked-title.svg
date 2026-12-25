@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="60" viewBox="0 0 1200 60" preserveAspectRatio="xMidYMid slice">
+  <rect width="1200" height="60" fill="#2a1012"/>
+  <rect y="0" width="1200" height="18" fill="#1c0a0c"/>
+  <rect y="42" width="1200" height="18" fill="#1c0a0c"/>
+  <g stroke="#e0343a" stroke-width="2">
+    <path d="M0 22 Q100 8 200 22 T400 22 T600 22 T800 22 T1000 22 T1200 22" fill="none"/>
+    <path d="M0 38 Q120 52 240 38 T480 38 T720 38 T960 38 T1200 38" fill="none" stroke="#9a2528"/>
+  </g>
+  <g fill="#f26a70">
+    <rect x="64" y="26" width="86" height="8"/><rect x="392" y="26" width="128" height="8"/>
+    <rect x="742" y="26" width="64" height="8"/><rect x="1010" y="26" width="110" height="8"/>
+  </g>
+  <g fill="#f6ecec">
+    <rect x="222" y="18" width="44" height="3"/><rect x="604" y="39" width="58" height="3"/><rect x="884" y="18" width="36" height="3"/>
+  </g>
+  <g fill="#130607">
+    <rect x="172" y="30" width="22" height="4"/><rect x="548" y="24" width="30" height="4"/><rect x="828" y="32" width="26" height="4"/>
+  </g>
+</svg>

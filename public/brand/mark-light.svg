@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="brand-title brand-desc">
+  <title id="brand-title">资源收录站 · 入册印（浅底） · 图形标</title>
+  <desc id="brand-desc">浅底版：墨色方印 #111827、蓝色竖脊 #1D4ED8、白色槽口与一颗琥珀点 #B45309。适用于纸面 #F7F8FA 与白色背景。入册印：一枚方印为体，左侧竖脊为索引之轴，右缘水平槽口为外链入口，槽底与脊之间 8px 墨墙为审核关口，槽内一点为被收录的记录。</desc>
+  <g transform="translate(0 0)">
+  <rect x="4" y="4" width="56" height="56" rx="3" fill="#111827"/>
+  <rect x="12" y="12" width="6" height="40" fill="#1D4ED8"/>
+  <rect x="26" y="27" width="34" height="10" fill="#FFFFFF"/>
+  <rect x="30" y="29" width="6" height="6" rx="1" fill="#B45309"/>
+  </g>
+</svg>

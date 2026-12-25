@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="brand-title brand-desc">
+  <title id="brand-title">资源收录站 · 入册印（深底） · 图形标</title>
+  <desc id="brand-desc">深底版：墨色方印加 2px 纸白护线 #F7F8FA、亮阶蓝脊 #60A5FA、纸白槽口与琥珀点 #B45309。适用于 #130607、#1F0C0F、#111827 等深色底。入册印：一枚方印为体，左侧竖脊为索引之轴，右缘水平槽口为外链入口，槽底与脊之间 8px 墨墙为审核关口，槽内一点为被收录的记录。</desc>
+  <g transform="translate(0 0)">
+  <rect x="4" y="4" width="56" height="56" rx="3" fill="#111827"/>
+  <rect x="4" y="4" width="56" height="56" rx="3" fill="none" stroke="#F7F8FA" stroke-width="2"/>
+  <rect x="12" y="12" width="6" height="40" fill="#60A5FA"/>
+  <rect x="26" y="27" width="34" height="10" fill="#F7F8FA"/>
+  <rect x="30" y="29" width="6" height="6" rx="1" fill="#B45309"/>
+  </g>
+</svg>

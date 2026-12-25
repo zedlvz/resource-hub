@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="brand-title brand-desc">
+  <title id="brand-title">资源收录站 · 入册印（单色反白） · 图形标</title>
+  <desc id="brand-desc">单色反白版：仅一种白色，方印内的竖脊与槽口均为镂空负空间，可置于任意深色底或用于单色印刷。入册印：一枚方印为体，左侧竖脊为索引之轴，右缘水平槽口为外链入口，槽底与脊之间 8px 墨墙为审核关口，槽内一点为被收录的记录。</desc>
+  <g transform="translate(0 0)">
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M7 4H57A3 3 0 0 1 60 7V57A3 3 0 0 1 57 60H7A3 3 0 0 1 4 57V7A3 3 0 0 1 7 4ZM12 12H18V52H12ZM26 27H60V37H26Z"/>
+  </g>
+</svg>

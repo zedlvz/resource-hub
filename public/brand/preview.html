@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>资源收录站 · 品牌资产预览（入册印）</title>
+    <link rel="icon" href="favicon-light.svg" />
+    <style>
+      :root {
+        --ink: #111827;
+        --blue: #1d4ed8;
+        --blue-d: #60a5fa;
+        --amber: #b45309;
+        --paper: #f7f8fa;
+        --white: #ffffff;
+        --dusk-bg: #130607;
+        --dusk-s: #1f0c0f;
+        --dusk-line: #402026;
+        --dusk-ink: #f6ecec;
+        --dusk-mut: #b39497;
+        --hair: rgba(247, 248, 250, 0.12);
+        --hair-2: rgba(247, 248, 250, 0.22);
+        --mut: #98a2b3;
+        --mut-2: #6b7688;
+        --sans:
+          ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: #e5e7eb;
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      img {
+        display: block;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 32px;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .masthead {
+        border-bottom: 1px solid var(--hair);
+      }
+      .masthead .wrap {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        color: var(--mut);
+        text-transform: uppercase;
+      }
+      .masthead b {
+        color: #f7f8fa;
+        font-weight: 500;
+      }
+      .masthead .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        background: var(--blue-d);
+        margin-right: 10px;
+        vertical-align: 1px;
+      }
+      /* ---------- hero ---------- */
+      .hero {
+        border-bottom: 1px solid var(--hair);
+        padding: 64px 0 60px;
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 48px;
+        align-items: center;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--blue-d);
+        margin: 0 0 18px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.28;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #f7f8fa;
+        margin: 0 0 18px;
+        max-width: 640px;
+        text-wrap: balance;
+      }
+      .lede {
+        margin: 0 0 28px;
+        max-width: 560px;
+        color: #b6bfcd;
+        font-size: 15px;
+      }
+      .facts {
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0;
+        border-top: 1px solid var(--hair);
+        max-width: 600px;
+      }
+      .facts div {
+        padding: 12px 16px 12px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      .facts dt {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--mut-2);
+        margin-bottom: 2px;
+      }
+      .facts dd {
+        margin: 0;
+        font-size: 13px;
+        color: #e5e7eb;
+      }
+      .hero-mark {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 28px 0 22px;
+        border: 1px solid var(--hair);
+        background: #0f1522;
+      }
+      .hero-mark img {
+        width: 216px;
+        height: 216px;
+      }
+      .hero-mark figcaption {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: var(--mut-2);
+      }
+      /* ---------- blocks ---------- */
+      .block {
+        padding: 56px 0 8px;
+      }
+      .block + .block {
+        margin-top: 24px;
+        border-top: 1px solid var(--hair);
+      }
+      .block-head {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+      .block-head .idx {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--blue-d);
+      }
+      .block-head h2 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0;
+        color: #f7f8fa;
+      }
+      .block-head .meta {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--mut-2);
+        letter-spacing: 0.04em;
+        text-align: right;
+      }
+      .note {
+        margin: 12px 0 0;
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.7;
+        color: var(--mut-2);
+      }
+      .note b {
+        color: var(--mut);
+        font-weight: 500;
+      }
+      /* ---------- 01 navbar ---------- */
+      .navbar {
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 18px;
+        border: 1px solid transparent;
+        overflow: hidden;
+      }
+      .navbar + .navbar {
+        margin-top: 12px;
+      }
+      .navbar.dusk {
+        background: var(--dusk-s);
+        border-color: var(--dusk-line);
+      }
+      .navbar.paper {
+        background: var(--white);
+        border-color: #e2e6ee;
+      }
+      .navbar .brand {
+        display: flex;
+        align-items: center;
+        flex: none;
+      }
+      .navbar .search {
+        height: 28px;
+        flex: 1 1 auto;
+        max-width: 300px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .navbar.dusk .search {
+        background: var(--dusk-bg);
+        border: 1px solid var(--dusk-line);
+        color: var(--dusk-mut);
+      }
+      .navbar.paper .search {
+        background: #f1f3f6;
+        border: 1px solid #e2e6ee;
+        color: #5b6472;
+      }
+      .navbar .links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+      .navbar .links span {
+        padding: 0 10px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 4px;
+      }
+      .navbar.dusk .links span {
+        color: var(--dusk-mut);
+      }
+      .navbar.dusk .links .cta {
+        color: var(--dusk-ink);
+        border: 1px solid var(--dusk-line);
+      }
+      .navbar.paper .links span {
+        color: #4b5563;
+      }
+      .navbar.paper .links .cta {
+        color: var(--white);
+        background: var(--blue);
+      }
+      /* ---------- 02 schemes ---------- */
+      .schemes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .swatch {
+        border: 1px solid var(--hair);
+        padding: 20px 22px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .swatch.paper {
+        background: var(--paper);
+        border-color: #e2e6ee;
+        color: var(--ink);
+      }
+      .swatch.dusk {
+        background: var(--dusk-bg);
+        border-color: var(--dusk-line);
+        color: var(--dusk-ink);
+      }
+      .swatch.ink {
+        background: var(--ink);
+        border-color: var(--hair-2);
+        color: #f7f8fa;
+      }
+      .swatch-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        margin-bottom: 18px;
+      }
+      .swatch-top b {
+        font-weight: 500;
+        letter-spacing: 0.12em;
+      }
+      .swatch.paper .swatch-top {
+        color: #5b6472;
+      }
+      .swatch.paper .swatch-top b {
+        color: var(--ink);
+      }
+      .swatch.dusk .swatch-top,
+      .swatch.ink .swatch-top {
+        color: var(--mut);
+      }
+      .swatch.dusk .swatch-top b,
+      .swatch.ink .swatch-top b {
+        color: #f7f8fa;
+      }
+      .swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 16px 0;
+        border-top: 1px solid currentColor;
+        border-image: none;
+      }
+      .swatch.paper .swatch-row {
+        border-top-color: #e2e6ee;
+      }
+      .swatch.dusk .swatch-row {
+        border-top-color: var(--dusk-line);
+      }
+      .swatch.ink .swatch-row {
+        border-top-color: var(--hair);
+      }
+      .swatch-row .k {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        width: 68px;
+        flex: none;
+        opacity: 0.6;
+      }
+      .swatch.paper .swatch-row .k {
+        color: #5b6472;
+        opacity: 1;
+      }
+      .swatch.dusk .swatch-row .k,
+      .swatch.ink .swatch-row .k {
+        color: var(--mut);
+      }
+      /* ---------- tokens ---------- */
+      .tokens {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0;
+        margin-top: 16px;
+        border: 1px solid var(--hair);
+      }
+      .token {
+        padding: 14px 16px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        border-left: 1px solid var(--hair);
+      }
+      .token:first-child {
+        border-left: 0;
+      }
+      .token .chip {
+        width: 26px;
+        height: 26px;
+        flex: none;
+        border: 1px solid var(--hair-2);
+      }
+      .token b {
+        display: block;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 500;
+        color: #f7f8fa;
+        letter-spacing: 0.02em;
+      }
+      .token span {
+        display: block;
+        font-family: var(--mono);
+        font-size: 10px;
+        line-height: 1.55;
+        color: var(--mut-2);
+      }
+      /* ---------- 03 browser / favicon ---------- */
+      .browser {
+        border: 1px solid var(--hair);
+      }
+      .tabs {
+        height: 44px;
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        padding: 0 12px;
+      }
+      .tabs.light {
+        background: #dfe3ea;
+      }
+      .tabs.dark {
+        background: #2a1216;
+      }
+      .tab {
+        height: 36px;
+        max-width: 300px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        border-radius: 8px 8px 0 0;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .tab img {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      .tab span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tab i {
+        font-style: normal;
+        margin-left: 4px;
+        opacity: 0.55;
+      }
+      .tabs.light .tab {
+        color: #6b7688;
+      }
+      .tabs.light .tab.active {
+        background: #ffffff;
+        color: #111827;
+      }
+      .tabs.dark .tab {
+        color: #b39497;
+      }
+      .tabs.dark .tab.active {
+        background: #1f0c0f;
+        color: #f6ecec;
+      }
+      .tab-add {
+        height: 36px;
+        width: 30px;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        opacity: 0.55;
+      }
+      .tabs.light .tab-add {
+        color: #4b5563;
+      }
+      .tabs.dark .tab-add {
+        color: #b39497;
+      }
+      .browser-line {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.06em;
+      }
+      .browser-line.light {
+        background: #ffffff;
+        color: #8a94a6;
+        border-top: 1px solid #e9ecf1;
+      }
+      .browser-line.dark {
+        background: var(--ink);
+        color: var(--mut-2);
+        border-top: 1px solid var(--hair);
+      }
+      .browser + .browser {
+        margin-top: 10px;
+      }
+      .fav-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+        margin-top: 22px;
+        flex-wrap: wrap;
+      }
+      .fav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .fav-item .frame {
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--hair);
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px;
+      }
+      .fav-item .frame.dusk {
+        background: var(--dusk-bg);
+      }
+      .fav-item .frame.paper {
+        background: var(--paper);
+      }
+      .fav-item small {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--mut-2);
+        letter-spacing: 0.04em;
+      }
+      .px {
+        image-rendering: pixelated;
+      }
+      /* ---------- 04 cards ---------- */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 340px);
+        gap: 24px;
+        justify-content: space-between;
+      }
+      .card {
+        width: 340px;
+        height: 204px;
+        padding: 20px 22px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid transparent;
+        position: relative;
+      }
+      .card.paper {
+        background: #ffffff;
+        border-color: #e2e6ee;
+        color: var(--ink);
+      }
+      .card.dusk {
+        background: var(--dusk-s);
+        border-color: var(--dusk-line);
+        color: var(--dusk-ink);
+      }
+      .card.ink {
+        background: var(--ink);
+        border-color: var(--hair-2);
+        color: #f7f8fa;
+      }
+      .card .no {
+        position: absolute;
+        top: 20px;
+        right: 22px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        opacity: 0.5;
+      }
+      .card .rule {
+        height: 1px;
+        background: currentColor;
+        opacity: 0.14;
+        margin-bottom: 10px;
+      }
+      .card .meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.6;
+        letter-spacing: 0.04em;
+      }
+      .card.paper .meta {
+        color: #5b6472;
+      }
+      .card.dusk .meta {
+        color: var(--dusk-mut);
+      }
+      .card.ink .meta {
+        color: var(--mut);
+      }
+      .card .amber-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        background: var(--amber);
+        margin-right: 6px;
+        vertical-align: 0;
+      }
+      /* ---------- 05 construction ---------- */
+      .craft {
+        display: grid;
+        grid-template-columns: 470px minmax(0, 1fr);
+        gap: 20px;
+        align-items: stretch;
+      }
+      .sheet {
+        background: var(--paper);
+        color: var(--ink);
+        padding: 22px 22px 18px;
+      }
+      .sheet svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .sheet .legend {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 12px 0 0;
+        border-top: 1px solid #e2e6ee;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 16px;
+        font-family: var(--mono);
+        font-size: 10px;
+        line-height: 1.6;
+        color: #4b5563;
+      }
+      .sheet .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 7px;
+      }
+      .align-panel {
+        background: var(--dusk-bg);
+        border: 1px solid var(--dusk-line);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 18px;
+      }
+      .align-box {
+        position: relative;
+        width: 100%;
+      }
+      .align-box img {
+        width: 100%;
+        height: auto;
+      }
+      .align-box svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .align-panel .cap {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        line-height: 1.8;
+        color: var(--dusk-mut);
+        margin: 0;
+      }
+      .align-panel .cap b {
+        color: var(--dusk-ink);
+        font-weight: 500;
+      }
+      .align-panel .cap .k {
+        color: var(--blue-d);
+      }
+      /* ---------- 06 sizes ---------- */
+      .size-row {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr) 256px;
+        gap: 20px;
+        align-items: stretch;
+        padding: 16px 0;
+        border-top: 1px solid var(--hair);
+      }
+      .size-row.wide {
+        grid-template-columns: 112px minmax(0, 1fr);
+      }
+      .size-id {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+      }
+      .size-id b {
+        font-family: var(--mono);
+        font-size: 30px;
+        font-weight: 500;
+        line-height: 1;
+        color: #f7f8fa;
+        letter-spacing: -0.02em;
+      }
+      .size-id span {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--mut-2);
+        letter-spacing: 0.06em;
+      }
+      .size-id small {
+        margin-top: 8px;
+        font-family: var(--mono);
+        font-size: 10px;
+        line-height: 1.55;
+        color: var(--mut-2);
+      }
+      .stages {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .stage {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 12px 18px;
+        min-height: 60px;
+        min-width: 0;
+      }
+      .stage.dusk {
+        background: var(--dusk-bg);
+        border: 1px solid var(--dusk-line);
+      }
+      .stage.paper {
+        background: var(--paper);
+      }
+      .stage.stack {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .stage.stack .stage-tag {
+        width: auto;
+        white-space: nowrap;
+      }
+      .align-label {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--mut-2);
+        margin: 0;
+      }
+      .stage.ink {
+        background: var(--dusk-s);
+        border: 1px solid var(--dusk-line);
+      }
+      .stage-tag {
+        flex: none;
+        width: 124px;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.07em;
+        line-height: 1.5;
+      }
+      .stage.dusk .stage-tag,
+      .stage.ink .stage-tag {
+        color: var(--dusk-mut);
+      }
+      .stage.paper .stage-tag {
+        color: #6b7688;
+      }
+      .item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+        flex: none;
+      }
+      .item small {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+      .stage.dusk .item small,
+      .stage.ink .item small {
+        color: var(--mut);
+      }
+      .stage.paper .item small {
+        color: #6b7688;
+      }
+      .limit {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        color: var(--mut-2);
+        margin-left: auto;
+        text-align: right;
+        line-height: 1.5;
+      }
+      .loupe {
+        background: var(--dusk-bg);
+        border: 1px solid var(--dusk-line);
+        display: grid;
+        place-items: center;
+        min-height: 100%;
+        padding: 10px;
+        gap: 8px;
+      }
+      .loupe.tall {
+        grid-template-rows: 1fr auto;
+      }
+      .loupe small {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        color: var(--dusk-mut);
+        letter-spacing: 0.04em;
+      }
+      /* ---------- footer ---------- */
+      footer {
+        margin-top: 56px;
+        border-top: 1px solid var(--hair);
+        padding: 22px 0 40px;
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        line-height: 1.7;
+        color: var(--mut-2);
+        flex-wrap: wrap;
+      }
+      @media (max-width: 1000px) {
+        .hero-grid,
+        .craft {
+          grid-template-columns: 1fr;
+        }
+        .schemes,
+        .tokens,
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .tokens {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .size-row,
+        .size-row.wide {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          width: 100%;
+          max-width: 340px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="masthead">
+      <div class="wrap">
+        <span><i class="dot"></i><b>资源收录站</b> / Brand System / 入册印</span>
+        <span>临时预览页 · public/brand/preview.html</span>
+      </div>
+    </div>
+
+    <!-- 品牌理念 + 独特符号 -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">品牌理念 / Brand Idea</p>
+          <h1>资源收录站不做资源仓库，只维护一条不动的索引脊。</h1>
+          <p class="lede">
+            外部资源从右侧槽口进入，经过一段审核留白，落到索引轴旁——才算被收录。标志把这套规则压缩成一枚可盖印的几何体：<b>入册印</b>。
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>独特符号</dt>
+              <dd>入册印 · Index Seal</dd>
+            </div>
+            <div>
+              <dt>母题</dt>
+              <dd>方印 · 竖脊 · 槽口 · 落点</dd>
+            </div>
+            <div>
+              <dt>制图</dt>
+              <dd>64 网格 · 8 模块 · 统一 4 线宽</dd>
+            </div>
+            <div>
+              <dt>用色</dt>
+              <dd>墨 · 蓝 #1D4ED8 · 白 · 琥珀一点</dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="hero-mark">
+          <img src="mark-dark.svg" width="216" height="216" alt="入册印图形标 · 深底版" />
+          <figcaption>mark-dark.svg · 216px</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 01 导航栏 40px -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">01</span>
+          <h2>导航栏 · 40px 高度</h2>
+          <span class="meta">横版锁合取 28px 高 · 图形 24.5px / 字标 17.5px</span>
+        </div>
+        <div class="navbar dusk" id="navbar-dusk">
+          <span class="brand"
+            ><img src="logo-horizontal-dark.svg" height="28" alt="资源收录站"
+          /></span>
+          <span class="search">搜索名称、简介或标签</span>
+          <span class="links"
+            ><span>资源列表</span><span>提交资源</span><span class="cta">登录</span></span
+          >
+        </div>
+        <div class="navbar paper" id="navbar-paper">
+          <span class="brand"
+            ><img src="logo-horizontal-light.svg" height="28" alt="资源收录站"
+          /></span>
+          <span class="search">搜索名称、简介或标签</span>
+          <span class="links"
+            ><span>资源列表</span><span>提交资源</span><span class="cta">登录</span></span
+          >
+        </div>
+        <p class="note">
+          <b>上</b> 深底 #1F0C0F（公开页 .theme-dusk 顶栏表面色） · <b>下</b> 浅底白（后台 /
+          纸面场景） · 两行栏高均 40px，锁合与搜索、导航同一基线垂直居中。
+        </p>
+      </div>
+    </section>
+
+    <!-- 02 三套配色 -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">02</span>
+          <h2>三套配色 · 浅底 / 深底 / 单色反白</h2>
+          <span class="meta">同一母版几何 · 仅色调与护线变化</span>
+        </div>
+        <div class="schemes">
+          <div class="swatch paper">
+            <div class="swatch-top"><b>浅底 LIGHT</b><span>纸面 #F7F8FA / 白</span></div>
+            <div class="swatch-row">
+              <span class="k">图形标</span>
+              <img src="mark-light.svg" width="84" height="84" alt="" />
+              <img src="logo-horizontal-light.svg" height="30" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">堆叠</span>
+              <img src="logo-stacked-light.svg" height="104" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">纯字标</span>
+              <img src="wordmark-light.svg" height="40" alt="" />
+            </div>
+          </div>
+          <div class="swatch dusk">
+            <div class="swatch-top"><b>深底 DARK</b><span>#130607 / #1F0C0F / #111827</span></div>
+            <div class="swatch-row">
+              <span class="k">图形标</span>
+              <img src="mark-dark.svg" width="84" height="84" alt="" />
+              <img src="logo-horizontal-dark.svg" height="30" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">堆叠</span>
+              <img src="logo-stacked-dark.svg" height="104" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">纯字标</span>
+              <img src="wordmark-dark.svg" height="40" alt="" />
+            </div>
+          </div>
+          <div class="swatch ink">
+            <div class="swatch-top">
+              <b>单色反白 REVERSE</b><span>仅白一色 · 脊与槽为镂空</span>
+            </div>
+            <div class="swatch-row">
+              <span class="k">图形标</span>
+              <img src="mark-reverse.svg" width="84" height="84" alt="" />
+              <img src="logo-horizontal-reverse.svg" height="30" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">堆叠</span>
+              <img src="logo-stacked-reverse.svg" height="104" alt="" />
+            </div>
+            <div class="swatch-row">
+              <span class="k">纯字标</span>
+              <img src="wordmark-reverse.svg" height="40" alt="" />
+            </div>
+          </div>
+        </div>
+        <div class="tokens">
+          <div class="token">
+            <span class="chip" style="background: #111827"></span>
+            <div>
+              <b>#111827</b>
+              <span>墨 · 印面与字标<br />白底对比 17.7:1</span>
+            </div>
+          </div>
+          <div class="token">
+            <span class="chip" style="background: #1d4ed8"></span>
+            <div>
+              <b>#1D4ED8</b>
+              <span>功能蓝 · 仅竖脊<br />白底对比 6.7:1</span>
+            </div>
+          </div>
+          <div class="token">
+            <span class="chip" style="background: #60a5fa"></span>
+            <div>
+              <b>#60A5FA</b>
+              <span>深底亮阶（仅本次例外）<br />#130607 上 7.8:1</span>
+            </div>
+          </div>
+          <div class="token">
+            <span class="chip" style="background: #f7f8fa"></span>
+            <div>
+              <b>#FFFFFF / #F7F8FA</b>
+              <span>白 · 纸面、槽口、反白<br />负空间即槽与脊</span>
+            </div>
+          </div>
+          <div class="token">
+            <span class="chip" style="background: #b45309"></span>
+            <div>
+              <b>#B45309</b>
+              <span>琥珀 · 全标仅一点 6×6<br />白底对比 5.0:1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 favicon -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">03</span>
+          <h2>favicon · 32px 简化版</h2>
+          <span class="meta">32 网格重绘 · 省略琥珀点 · 槽 6 高 / 脊 4 宽</span>
+        </div>
+        <div class="browser">
+          <div class="tabs light">
+            <div class="tab active">
+              <img src="favicon-light.svg" width="16" height="16" alt="" />
+              <span>资源收录站 · 可检索的资源索引目录</span><i>×</i>
+            </div>
+            <div class="tab">
+              <img src="favicon-light.svg" width="16" height="16" alt="" style="opacity: 0.4" />
+              <span>资源列表</span>
+            </div>
+            <div class="tab-add">＋</div>
+          </div>
+          <div class="browser-line light">
+            浅色标签栏 #DFE3EA · 激活标签 #FFFFFF · favicon-light.svg 16px
+          </div>
+        </div>
+        <div class="browser">
+          <div class="tabs dark">
+            <div class="tab active">
+              <img src="favicon-dark.svg" width="16" height="16" alt="" />
+              <span>资源收录站 · 可检索的资源索引目录</span><i>×</i>
+            </div>
+            <div class="tab">
+              <img src="favicon-dark.svg" width="16" height="16" alt="" style="opacity: 0.5" />
+              <span>资源列表</span>
+            </div>
+            <div class="tab-add">＋</div>
+          </div>
+          <div class="browser-line dark">
+            深色标签栏 #2A1216 · 激活标签 #1F0C0F · favicon-dark.svg 16px
+          </div>
+        </div>
+        <div class="fav-row">
+          <div class="fav-item">
+            <div class="frame dusk">
+              <img src="favicon-dark.svg" width="16" height="16" alt="" />
+            </div>
+            <small>16px 实际 · dark</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame paper">
+              <img src="favicon-light.svg" width="16" height="16" alt="" />
+            </div>
+            <small>16px 实际 · light</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame dusk">
+              <img src="favicon-dark.svg" width="32" height="32" alt="" />
+            </div>
+            <small>32px 实际 · dark</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame paper">
+              <img src="favicon-light.svg" width="32" height="32" alt="" />
+            </div>
+            <small>32px 实际 · light</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame dusk">
+              <img class="px" src="png/favicon-16-dark.png" width="128" height="128" alt="" />
+            </div>
+            <small>16px 原像素 ×8 最近邻</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame dusk">
+              <img class="px" src="png/favicon-32-dark.png" width="128" height="128" alt="" />
+            </div>
+            <small>32px 原像素 ×4 最近邻</small>
+          </div>
+          <div class="fav-item">
+            <div class="frame paper">
+              <img src="png/apple-touch-icon-180.png" width="90" height="90" alt="" />
+            </div>
+            <small>apple-touch-icon 180 → 90</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 小名片 -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">04</span>
+          <h2>小名片 · 90 × 54 mm</h2>
+          <span class="meta">340 × 204 px @ 96dpi · 锁合高 24px · 全出血</span>
+        </div>
+        <div class="cards">
+          <div class="card paper">
+            <span class="no">01</span>
+            <img src="logo-horizontal-light.svg" height="24" alt="资源收录站" style="width: auto" />
+            <div>
+              <div class="rule"></div>
+              <div class="meta">
+                <span>resource-hub<br />检索 · 筛选 · 收录</span>
+                <span style="text-align: right">只存外链<br />审核后公开</span>
+              </div>
+            </div>
+          </div>
+          <div class="card dusk">
+            <span class="no">02</span>
+            <img src="logo-horizontal-dark.svg" height="24" alt="资源收录站" style="width: auto" />
+            <div>
+              <div class="rule"></div>
+              <div class="meta">
+                <span>quiet technical index<br />#1F0C0F · #60A5FA</span>
+                <span style="text-align: right">资源收录站<br />brand / 2026</span>
+              </div>
+            </div>
+          </div>
+          <div class="card ink">
+            <span class="no">03</span>
+            <img
+              src="logo-horizontal-reverse.svg"
+              height="24"
+              alt="资源收录站"
+              style="width: auto"
+            />
+            <div>
+              <div class="rule"></div>
+              <div class="meta">
+                <span><i class="amber-dot"></i>琥珀点仅作精选标记<br />单色反白 · 脊槽镂空</span>
+                <span style="text-align: right">90 × 54 mm<br />#111827</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 制图与对齐 -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">05</span>
+          <h2>制图与重心对齐</h2>
+          <span class="meta">64 网格 / 8 模块 · 图示 5× 放大</span>
+        </div>
+        <div class="craft">
+          <div class="sheet">
+            <svg viewBox="0 0 470 452" role="img" aria-label="入册印 64 网格制图">
+              <!-- 8 单位模块网格 -->
+              <g stroke="#1D4ED8" stroke-width="0.6" opacity="0.15">
+                <path
+                  d="M70 46H390M70 86H390M70 126H390M70 166H390M70 206H390M70 246H390M70 286H390M70 326H390M70 366H390"
+                />
+                <path
+                  d="M70 46V366M110 46V366M150 46V366M190 46V366M230 46V366M270 46V366M310 46V366M350 46V366M390 46V366"
+                />
+              </g>
+              <!-- 图形标 5×（64 网格 → 320px） -->
+              <g transform="translate(70 46) scale(5)">
+                <rect x="4" y="4" width="56" height="56" rx="3" fill="#111827" />
+                <rect x="12" y="12" width="6" height="40" fill="#1D4ED8" />
+                <rect x="26" y="27" width="34" height="10" fill="#FFFFFF" />
+                <rect x="30" y="29" width="6" height="6" rx="1" fill="#B45309" />
+              </g>
+              <!-- 尺寸标注：槽长 / 槽高 / 脊宽 / 关口 / 印面 / 上留白 -->
+              <g fill="none" stroke="#1D4ED8" stroke-width="0.8">
+                <path d="M200 31V41M370 31V41M200 36H370" />
+                <path d="M406 181H414M406 231H414M410 181V231" />
+                <path d="M130 380V392M160 380V392M130 386H160" />
+                <path d="M160 380V392M200 380V392M160 386H200" />
+                <path d="M90 418V430M370 418V430M90 424H370" />
+                <path d="M50 66H58M50 106H58M54 66V106" />
+              </g>
+              <g
+                font-family="ui-monospace, Consolas, monospace"
+                font-size="9.5"
+                fill="#4B5563"
+                text-anchor="middle"
+              >
+                <text x="285" y="23">34</text>
+                <text x="145" y="404">6</text>
+                <text x="180" y="404">8</text>
+                <text x="230" y="446">56</text>
+              </g>
+              <g font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#4B5563">
+                <text x="422" y="210">10</text>
+                <text x="42" y="90" text-anchor="end">8</text>
+              </g>
+            </svg>
+            <ul class="legend">
+              <li><i style="background: #111827"></i>印面 56×56 · r3 · 图示尺寸单位 = 母版单位</li>
+              <li><i style="background: #1d4ed8"></i>竖脊 6×40 · 唯一功能蓝</li>
+              <li>
+                <i style="background: #ffffff; border: 1px solid #c9d0dc"></i>槽口 34×10 ·
+                自右缘切入（右缘 y=27..37）
+              </li>
+              <li><i style="background: #b45309"></i>点 6×6 · r1 · 全标唯一琥珀</li>
+              <li><i style="background: #e2e6ee"></i>关口 8 · 槽底至脊右缘留白</li>
+              <li><i style="background: #c9d0dc"></i>模块 8 · 所有尺寸皆为 8 的倍数或补差</li>
+            </ul>
+          </div>
+          <div class="align-panel">
+            <p class="align-label">ALIGNMENT CHECK / viewBox 288 × 64</p>
+            <div class="align-box">
+              <img src="logo-horizontal-dark.svg" alt="横版锁合重心对齐校验" />
+              <svg viewBox="0 0 288 64" aria-hidden="true">
+                <line
+                  x1="2"
+                  y1="32"
+                  x2="286"
+                  y2="32"
+                  stroke="#60A5FA"
+                  stroke-width="0.5"
+                  stroke-dasharray="2 2"
+                />
+                <line
+                  x1="60"
+                  y1="0"
+                  x2="60"
+                  y2="64"
+                  stroke="#60A5FA"
+                  stroke-width="0.45"
+                  stroke-dasharray="1.5 1.5"
+                  opacity="0.85"
+                />
+                <line
+                  x1="76"
+                  y1="0"
+                  x2="76"
+                  y2="64"
+                  stroke="#60A5FA"
+                  stroke-width="0.45"
+                  stroke-dasharray="1.5 1.5"
+                  opacity="0.85"
+                />
+              </svg>
+            </div>
+            <p class="cap">
+              <span class="k">──</span> <b>中轴 y = 32</b>：印面中心（4..60）与字标墨迹垂直中心
+              （13.2..50.8）共线，误差 0。<br />
+              <span class="k">┆</span> <b>x = 60 → 76</b>：图形与字标净距 16 单位；32px 高锁合时折合
+              8px，与 8 模块同律。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 尺寸标尺 -->
+    <section class="block">
+      <div class="wrap">
+        <div class="block-head">
+          <span class="idx">06</span>
+          <h2>尺寸标尺 · 16 / 32 / 40 / 200 px</h2>
+          <span class="meta">左列原寸 · 右列像素放大检视</span>
+        </div>
+
+        <div class="size-row" id="spec-16">
+          <div class="size-id">
+            <b>16</b><span>PX</span>
+            <small>起点尺寸<br />仅图形标 / favicon</small>
+          </div>
+          <div class="stages">
+            <div class="stage dusk">
+              <span class="stage-tag">深底 #130607</span>
+              <div class="item">
+                <img src="favicon-dark.svg" width="16" height="16" alt="" />
+                <small>favicon-dark.svg · 16</small>
+              </div>
+              <span class="limit">横版锁合最小高度 24px<br />16px 只验图形标识别点</span>
+            </div>
+            <div class="stage paper">
+              <span class="stage-tag">浅底 #F7F8FA</span>
+              <div class="item">
+                <img src="favicon-light.svg" width="16" height="16" alt="" />
+                <small>favicon-light.svg · 16</small>
+              </div>
+              <span class="limit">识别点：蓝竖线 + 右侧白槽<br />去掉琥珀点与全部细节</span>
+            </div>
+          </div>
+          <div class="loupe tall">
+            <img class="px" src="png/favicon-16-dark.png" width="96" height="96" alt="" />
+            <small>16px 原像素 ×6</small>
+          </div>
+        </div>
+
+        <div class="size-row" id="spec-32">
+          <div class="size-id">
+            <b>32</b><span>PX</span>
+            <small>顶栏图形标<br />favicon 32 PNG</small>
+          </div>
+          <div class="stages">
+            <div class="stage dusk">
+              <span class="stage-tag">深底 #130607</span>
+              <div class="item">
+                <img src="favicon-dark.svg" width="32" height="32" alt="" />
+                <small>favicon-dark.svg · 32</small>
+              </div>
+              <div class="item">
+                <img src="logo-horizontal-dark.svg" height="32" alt="" />
+                <small>logo-horizontal-dark.svg · 32</small>
+              </div>
+            </div>
+            <div class="stage paper">
+              <span class="stage-tag">浅底 #F7F8FA</span>
+              <div class="item">
+                <img src="favicon-light.svg" width="32" height="32" alt="" />
+                <small>favicon-light.svg · 32</small>
+              </div>
+              <div class="item">
+                <img src="logo-horizontal-light.svg" height="32" alt="" />
+                <small>logo-horizontal-light.svg · 32</small>
+              </div>
+            </div>
+          </div>
+          <div class="loupe tall">
+            <img class="px" src="png/favicon-32-dark.png" width="128" height="128" alt="" />
+            <small>32px 原像素 ×4</small>
+          </div>
+        </div>
+
+        <div class="size-row" id="spec-40">
+          <div class="size-id">
+            <b>40</b><span>PX</span>
+            <small>顶栏链接高<br />锁合推荐上限</small>
+          </div>
+          <div class="stages">
+            <div class="stage dusk">
+              <span class="stage-tag">深底 #130607</span>
+              <div class="item">
+                <img src="mark-dark.svg" width="40" height="40" alt="" />
+                <small>mark-dark.svg · 40</small>
+              </div>
+              <div class="item">
+                <img src="logo-horizontal-dark.svg" height="40" alt="" />
+                <small>logo-horizontal-dark.svg · 40</small>
+              </div>
+            </div>
+            <div class="stage paper">
+              <span class="stage-tag">浅底 #F7F8FA</span>
+              <div class="item">
+                <img src="mark-light.svg" width="40" height="40" alt="" />
+                <small>mark-light.svg · 40</small>
+              </div>
+              <div class="item">
+                <img src="logo-horizontal-light.svg" height="40" alt="" />
+                <small>logo-horizontal-light.svg · 40</small>
+              </div>
+            </div>
+          </div>
+          <div class="loupe tall">
+            <img src="mark-dark.svg" width="160" height="160" alt="" />
+            <small>40px ×4 矢量放大</small>
+          </div>
+        </div>
+
+        <div class="size-row wide" id="spec-200">
+          <div class="size-id">
+            <b>200</b><span>PX</span>
+            <small>展示 / 物料<br />原寸大样</small>
+          </div>
+          <div class="stages">
+            <div class="stage paper stack">
+              <span class="stage-tag">浅底 #FFFFFF · 横版锁合 200</span>
+              <div class="item">
+                <img src="logo-horizontal-light.svg" height="200" alt="" />
+                <small>logo-horizontal-light.svg · h 200 · w 900</small>
+              </div>
+            </div>
+            <div class="stage ink" style="min-height: 214px">
+              <span class="stage-tag">深底 #1F0C0F<br />图形 200 / 堆叠 200</span>
+              <div class="item">
+                <img src="mark-dark.svg" width="200" height="200" alt="" />
+                <small>mark-dark.svg · 200</small>
+              </div>
+              <div class="item">
+                <img src="logo-stacked-dark.svg" height="200" alt="" />
+                <small>logo-stacked-dark.svg · h 200</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <span>资源收录站 · 入册印 Index Seal · 品牌资产见 public/brand/ 与 DESIGN.md §8</span>
+        <span>临时预览页，不参与应用路由与现有页面结构；定稿后可删除。</span>
+      </div>
+    </footer>
+  </body>
+</html>

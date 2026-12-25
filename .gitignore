@@ -1,0 +1,30 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# env (secrets never committed)
+.env
+.env.local
+.env.*.local
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local postgres data
+/.pgdata/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local agent / review artifacts (never commit)
+/.workbuddy/
+/review-shots/
+/brand-preview/
+/.baseline-tmp.ts
+*.miora

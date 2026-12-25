@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="brand-title brand-desc">
+  <title id="brand-title">资源收录站 · 入册印（单色反白） · favicon 简化版</title>
+  <desc id="brand-desc">单色反白版：仅一种白色，方印内的竖脊与槽口均为镂空负空间，可置于任意深色底或用于单色印刷。favicon 简化版：在 32 网格重绘，省略琥珀点与细节，槽高 6、脊宽 4，确保 16px 下仍可辨认。</desc>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M3 0H29A3 3 0 0 1 32 3V29A3 3 0 0 1 29 32H3A3 3 0 0 1 0 29V3A3 3 0 0 1 3 0ZM6 6H10V26H6ZM14 13H32V19H14Z"/>
+</svg>

@@ -1,0 +1,388 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  visitor
+  user
+  admin
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  active
+  banned
+
+  @@map("user_status")
+}
+
+enum ResourceType {
+  software
+  plugin
+  ai_tool
+  doubao_plugin
+  doubao_skill
+  mcp
+  opensource
+  script
+  tutorial
+  other
+
+  @@map("resource_type")
+}
+
+enum ResourceStatus {
+  draft
+  pending
+  approved
+  rejected
+  removed
+  deleted
+
+  @@map("resource_status")
+}
+
+enum ResourceReportStatus {
+  none
+  pending
+  handled
+
+  @@map("resource_report_status")
+}
+
+enum ReportReason {
+  illegal
+  infringement
+  malware
+  spam
+  offtopic
+  other
+
+  @@map("report_reason")
+}
+
+enum ReportStatus {
+  open
+  resolved
+  dismissed
+
+  @@map("report_status")
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String     @unique @db.VarChar(190)
+  passwordHash  String?    @map("password_hash") @db.VarChar(255)
+  nickname      String     @db.VarChar(60)
+  role          UserRole   @default(user)
+  emailVerified Boolean    @default(false) @map("email_verified")
+  verifyToken   String?    @map("verify_token") @db.VarChar(255)
+  avatarUrl     String?    @map("avatar_url") @db.VarChar(500)
+  status        UserStatus @default(active)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  submittedResources Resource[]     @relation("ResourceSubmitter")
+  reviewedResources  Resource[]     @relation("ResourceReviewer")
+  favorites          Favorite[]
+  ratings            Rating[]
+  reports            Report[]       @relation("ReportSubmitter")
+  handledReports     Report[]       @relation("ReportHandler")
+  auditLogs          AuditLog[]
+  resourceViews      ResourceView[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String  @unique @db.VarChar(60)
+  slug      String  @unique @db.VarChar(60)
+  sort      Int     @default(0)
+  isFeatured Boolean @default(false) @map("is_featured")
+
+  resources Resource[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id   String  @id @default(uuid()) @db.Uuid
+  name String  @unique @db.VarChar(40)
+  slug String? @unique @db.VarChar(40)
+
+  resourceTags ResourceTag[]
+
+  @@map("tags")
+}
+
+model Resource {
+  id             String               @id @default(uuid()) @db.Uuid
+  name           String               @db.VarChar(120)
+  tagline        String               @db.VarChar(200)
+  description    String               @db.Text
+  categoryId     String               @map("category_id") @db.Uuid
+  resourceType   ResourceType         @map("resource_type")
+  platforms      String[]             @db.Text
+  licenseType    String?              @map("license_type") @db.VarChar(40)
+  isOpenSource   Boolean              @default(false) @map("is_open_source")
+  version        String?              @db.VarChar(40)
+  officialUrl    String               @map("official_url") @db.VarChar(500)
+  githubUrl      String?              @map("github_url") @db.VarChar(500)
+  docsUrl        String?              @map("docs_url") @db.VarChar(500)
+  downloadUrl    String?              @map("download_url") @db.VarChar(500)
+  tutorialUrl    String?              @map("tutorial_url") @db.VarChar(500)
+  iconUrl        String?              @map("icon_url") @db.VarChar(500)
+  coverUrl       String?              @map("cover_url") @db.VarChar(500)
+  screenshots    Json?                @db.JsonB
+  submitterId    String               @map("submitter_id") @db.Uuid
+  status         ResourceStatus       @default(pending)
+  reviewNote     String?              @map("review_note") @db.Text
+  reviewedById   String?              @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  viewsCount     Int                  @default(0) @map("views_count")
+  favoritesCount Int                  @default(0) @map("favorites_count")
+  ratingAvg      Decimal?             @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount    Int                  @default(0) @map("rating_count")
+  reportStatus   ResourceReportStatus @default(none) @map("report_status")
+  featured       Boolean              @default(false)
+  pinned         Boolean              @default(false)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  submitter    User           @relation("ResourceSubmitter", fields: [submitterId], references: [id], onDelete: Restrict)
+  reviewer     User?          @relation("ResourceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  resourceTags ResourceTag[]
+  favorites    Favorite[]
+  ratings      Rating[]
+  reports      Report[]
+  views        ResourceView[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([resourceType, status])
+  @@index([favoritesCount(sort: Desc)])
+  @@index([ratingAvg(sort: Desc)])
+  @@map("resources")
+}
+
+model ResourceTag {
+  resourceId String @map("resource_id") @db.Uuid
+  tagId      String @map("tag_id") @db.Uuid
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+  @@index([tagId])
+  @@map("resource_tags")
+}
+
+model Favorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@map("favorites")
+}
+
+model Rating {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  score      Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@map("ratings")
+}
+
+model Report {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  resourceId  String       @map("resource_id") @db.Uuid
+  reason      ReportReason
+  detail      String?      @db.Text
+  status      ReportStatus @default(open)
+  handledById String?      @map("handled_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  handledAt   DateTime?    @map("handled_at") @db.Timestamptz(6)
+
+  user      User      @relation("ReportSubmitter", fields: [userId], references: [id], onDelete: Cascade)
+  resource  Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  handledBy User?     @relation("ReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, resourceId])
+  @@map("reports")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(50)
+  targetType String   @map("target_type") @db.VarChar(30)
+  targetId   String   @map("target_id") @db.VarChar(100)
+  detail     Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model ResourceView {
+  id         String   @id @default(uuid()) @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  ipHash     String?  @map("ip_hash") @db.VarChar(64)
+  viewedAt   DateTime @default(now()) @map("viewed_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([resourceId, viewedAt])
+  @@index([ipHash, viewedAt])
+  @@map("resource_views")
+}
+
+// ===== 6D 下载中心 + 本地小助手（仅新增，未执行数据库迁移）=====
+
+enum DownloadProvider {
+  ODE
+  SHARE
+  GITHUB
+  DIRECT
+
+  @@map("download_provider")
+}
+
+enum DownloadMode {
+  direct
+  fallback_share
+
+  @@map("download_mode")
+}
+
+enum DownloadTaskStatus {
+  queued
+  claimed
+  downloading
+  extracting
+  extracted_ready_install
+  completed
+  failed
+  paused
+  canceled
+
+  @@map("download_task_status")
+}
+
+model DownloadSource {
+  id              String           @id @default(cuid())
+  resourceId      String?          @map("resource_id") @db.Uuid
+  provider        DownloadProvider
+  title           String           @db.VarChar(200)
+  odeParams       Json?            @map("ode_params") @db.JsonB
+  shareUrl        String?          @map("share_url") @db.VarChar(1000)
+  shareCode       String?          @map("share_code") @db.VarChar(60)
+  panType         String?          @map("pan_type") @db.VarChar(30)
+  extractPassword String?          @map("extract_password") @db.Text
+  fileSizeBytes   BigInt?          @map("file_size_bytes")
+  autoExtract     Boolean          @default(true) @map("auto_extract")
+  autoClean       Boolean          @default(true) @map("auto_clean")
+  isGreenSoftware Boolean          @default(false) @map("is_green_software")
+  manualOnly      Boolean          @default(false) @map("manual_only")
+  priority        Int              @default(0)
+  enabled         Boolean          @default(true)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tasks DownloadTask[]
+
+  @@index([resourceId, enabled, priority])
+  @@map("download_sources")
+}
+
+model DownloadDevice {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String    @db.VarChar(100)
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  appVersion String?   @map("app_version") @db.VarChar(30)
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tasks DownloadTask[]
+
+  @@index([userId])
+  @@map("download_devices")
+}
+
+model DownloadPairCode {
+  codeHash  String    @id @map("code_hash") @db.VarChar(64)
+  userId    String    @map("user_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("download_pair_codes")
+}
+
+model DownloadTask {
+  id              String             @id @default(uuid()) @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  deviceId        String?            @map("device_id") @db.Uuid
+  sourceId        String?            @map("source_id")
+  title           String             @db.VarChar(200)
+  provider        DownloadProvider
+  mode            DownloadMode       @default(direct)
+  status          DownloadTaskStatus @default(queued)
+  desiredAction   String?            @map("desired_action") @db.VarChar(40)
+  fileName        String?            @map("file_name") @db.VarChar(500)
+  saveDir         String?            @map("save_dir") @db.VarChar(500)
+  mainExePath     String?            @map("main_exe_path") @db.VarChar(1000)
+  totalBytes      BigInt             @default(0) @map("total_bytes")
+  completedBytes  BigInt             @default(0) @map("completed_bytes")
+  speedBps        BigInt             @default(0) @map("speed_bps")
+  progress        Float              @default(0)
+  extractProgress Float              @default(0) @map("extract_progress")
+  retryCount      Int                @default(0) @map("retry_count")
+  reparseCount    Int                @default(0) @map("reparse_count")
+  sourceSnapshot  Json?              @map("source_snapshot") @db.JsonB
+  extractPasswordCipher String?      @map("extract_password_cipher") @db.Text
+  usedFallback    Boolean            @default(false) @map("used_fallback")
+  failReason      String?            @map("fail_reason") @db.Text
+  leaseUntil      DateTime?          @map("lease_until") @db.Timestamptz(6)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  source DownloadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  device DownloadDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, leaseUntil])
+  @@index([deviceId, status])
+  @@map("download_tasks")
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="brand-title brand-desc">
+  <title id="brand-title">资源收录站 · 入册印（深底） · favicon 简化版</title>
+  <desc id="brand-desc">深底版：墨色方印加 2px 纸白护线 #F7F8FA、亮阶蓝脊 #60A5FA、纸白槽口与琥珀点 #B45309。适用于 #130607、#1F0C0F、#111827 等深色底。favicon 简化版：在 32 网格重绘，省略琥珀点与细节，槽高 6、脊宽 4，确保 16px 下仍可辨认。</desc>
+  <rect x="1" y="1" width="30" height="30" rx="2.5" fill="#111827" stroke="#F7F8FA" stroke-width="2"/>
+  <rect x="6" y="6" width="4" height="20" fill="#60A5FA"/>
+  <rect x="14" y="13" width="18" height="6" fill="#F7F8FA"/>
+</svg>
