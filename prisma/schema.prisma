@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "rhel-openssl-1.0.x"]
 }
 
 datasource db {
@@ -101,10 +102,10 @@ model User {
 }
 
 model Category {
-  id        String  @id @default(uuid()) @db.Uuid
-  name      String  @unique @db.VarChar(60)
-  slug      String  @unique @db.VarChar(60)
-  sort      Int     @default(0)
+  id         String  @id @default(uuid()) @db.Uuid
+  name       String  @unique @db.VarChar(60)
+  slug       String  @unique @db.VarChar(60)
+  sort       Int     @default(0)
   isFeatured Boolean @default(false) @map("is_featured")
 
   resources Resource[]
@@ -224,9 +225,9 @@ model Report {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   handledAt   DateTime?    @map("handled_at") @db.Timestamptz(6)
 
-  user      User      @relation("ReportSubmitter", fields: [userId], references: [id], onDelete: Cascade)
-  resource  Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
-  handledBy User?     @relation("ReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  user      User     @relation("ReportSubmitter", fields: [userId], references: [id], onDelete: Cascade)
+  resource  Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  handledBy User?    @relation("ReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([userId, resourceId])
@@ -351,32 +352,32 @@ model DownloadPairCode {
 }
 
 model DownloadTask {
-  id              String             @id @default(uuid()) @db.Uuid
-  userId          String             @map("user_id") @db.Uuid
-  deviceId        String?            @map("device_id") @db.Uuid
-  sourceId        String?            @map("source_id")
-  title           String             @db.VarChar(200)
-  provider        DownloadProvider
-  mode            DownloadMode       @default(direct)
-  status          DownloadTaskStatus @default(queued)
-  desiredAction   String?            @map("desired_action") @db.VarChar(40)
-  fileName        String?            @map("file_name") @db.VarChar(500)
-  saveDir         String?            @map("save_dir") @db.VarChar(500)
-  mainExePath     String?            @map("main_exe_path") @db.VarChar(1000)
-  totalBytes      BigInt             @default(0) @map("total_bytes")
-  completedBytes  BigInt             @default(0) @map("completed_bytes")
-  speedBps        BigInt             @default(0) @map("speed_bps")
-  progress        Float              @default(0)
-  extractProgress Float              @default(0) @map("extract_progress")
-  retryCount      Int                @default(0) @map("retry_count")
-  reparseCount    Int                @default(0) @map("reparse_count")
-  sourceSnapshot  Json?              @map("source_snapshot") @db.JsonB
-  extractPasswordCipher String?      @map("extract_password_cipher") @db.Text
-  usedFallback    Boolean            @default(false) @map("used_fallback")
-  failReason      String?            @map("fail_reason") @db.Text
-  leaseUntil      DateTime?          @map("lease_until") @db.Timestamptz(6)
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    String             @id @default(uuid()) @db.Uuid
+  userId                String             @map("user_id") @db.Uuid
+  deviceId              String?            @map("device_id") @db.Uuid
+  sourceId              String?            @map("source_id")
+  title                 String             @db.VarChar(200)
+  provider              DownloadProvider
+  mode                  DownloadMode       @default(direct)
+  status                DownloadTaskStatus @default(queued)
+  desiredAction         String?            @map("desired_action") @db.VarChar(40)
+  fileName              String?            @map("file_name") @db.VarChar(500)
+  saveDir               String?            @map("save_dir") @db.VarChar(500)
+  mainExePath           String?            @map("main_exe_path") @db.VarChar(1000)
+  totalBytes            BigInt             @default(0) @map("total_bytes")
+  completedBytes        BigInt             @default(0) @map("completed_bytes")
+  speedBps              BigInt             @default(0) @map("speed_bps")
+  progress              Float              @default(0)
+  extractProgress       Float              @default(0) @map("extract_progress")
+  retryCount            Int                @default(0) @map("retry_count")
+  reparseCount          Int                @default(0) @map("reparse_count")
+  sourceSnapshot        Json?              @map("source_snapshot") @db.JsonB
+  extractPasswordCipher String?            @map("extract_password_cipher") @db.Text
+  usedFallback          Boolean            @default(false) @map("used_fallback")
+  failReason            String?            @map("fail_reason") @db.Text
+  leaseUntil            DateTime?          @map("lease_until") @db.Timestamptz(6)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   source DownloadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   device DownloadDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)

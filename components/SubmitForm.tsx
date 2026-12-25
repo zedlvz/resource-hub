@@ -87,6 +87,7 @@ export function SubmitForm({ categories, tags }: Props) {
   const [autofillWarnings, setAutofillWarnings] = useState<string[]>([]);
   const [linkRecognizing, setLinkRecognizing] = useState(false);
   const [needManualUrl, setNeedManualUrl] = useState(false);
+  const [linkConfirmed, setLinkConfirmed] = useState(false);
 
   function toggle(value: string, list: string[], setter: (next: string[]) => void) {
     setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
@@ -122,6 +123,7 @@ export function SubmitForm({ categories, tags }: Props) {
     setAutofillWarnings(payload.warnings);
     setError(null);
     setNeedManualUrl(!draft.officialUrl);
+    setLinkConfirmed(Boolean(draft.officialUrl));
     if (!draft.officialUrl) setMoreOpen(false);
   }
 
@@ -185,7 +187,7 @@ export function SubmitForm({ categories, tags }: Props) {
       const issue = parsed.error.issues[0];
       const field = String(issue?.path[0] ?? "");
       if (field === "officialUrl") {
-        const missingBoxShown = needManualUrl || !officialUrl.trim();
+        const missingBoxShown = !linkConfirmed || needManualUrl || !officialUrl.trim();
         if (!missingBoxShown) setMoreOpen(true);
         setError(
           `请补充有效的公网收录链接（官网 / 下载页 / GitHub 均可）：${issue?.message ?? "链接不合法"}`,
@@ -300,12 +302,25 @@ export function SubmitForm({ categories, tags }: Props) {
               </Select>
             </Field>
 
-            {officialUrl && !needManualUrl ? (
-              <p className="break-all rounded-md border border-line bg-surface px-3 py-2 text-12 text-ink-secondary">
-                <span className="font-medium text-ink">收录链接：</span>
-                {officialUrl}
-                {githubUrl ? `（GitHub：${githubUrl}）` : ""}
-              </p>
+            {linkConfirmed && officialUrl ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2 text-12 text-ink-secondary">
+                <p className="break-all">
+                  <span className="font-medium text-ink">收录链接：</span>
+                  {officialUrl}
+                  {githubUrl ? `（GitHub：${githubUrl}）` : ""}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setLinkConfirmed(false);
+                    setNeedManualUrl(true);
+                  }}
+                >
+                  修改链接
+                </Button>
+              </div>
             ) : (
               <div className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">
                 <Field id="resource-official-url-missing" label="公网收录链接（必填）" required>
@@ -331,6 +346,26 @@ export function SubmitForm({ categories, tags }: Props) {
                       className="h-10 shrink-0 bg-surface"
                     >
                       按链接补全简介
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const url = officialUrl.trim();
+                        if (!url || !isSafeUrl(url)) {
+                          setError(
+                            "请先填写合法的公网链接（https:// 开头，不能是内网或本机地址）。",
+                          );
+                          return;
+                        }
+                        setOfficialUrl(url);
+                        setLinkConfirmed(true);
+                        setNeedManualUrl(false);
+                        setError(null);
+                      }}
+                      className="h-10 shrink-0 bg-surface"
+                    >
+                      确认链接
                     </Button>
                   </div>
                 </Field>

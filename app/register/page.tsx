@@ -15,6 +15,7 @@ export default function RegisterPage() {
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +28,7 @@ export default function RegisterPage() {
     }
     setLoading(true);
     setError(null);
+    setRegistered(false);
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
@@ -38,6 +40,7 @@ export default function RegisterPage() {
         setError(data.error?.message ?? "注册失败");
         return;
       }
+      setRegistered(true);
       setVerifyToken(data.devVerifyToken ?? null);
     } catch {
       setError("网络错误，请重试");
@@ -107,16 +110,21 @@ export default function RegisterPage() {
           </Button>
         </form>
       </Card>
-      {verifyToken ? (
+      {registered ? (
         <Alert variant="success" role="status">
           <AlertDescription>
-            注册成功。开发环境验证链接：
-            <Link
-              href={`/verify-email?token=${encodeURIComponent(verifyToken)}`}
-              className="font-medium underline underline-offset-3"
-            >
-              点击验证邮箱
-            </Link>
+            注册成功，验证邮件已发送至您的邮箱，请查收完成验证
+            {verifyToken ? (
+              <>
+                。开发环境验证链接：
+                <Link
+                  href={`/verify-email?token=${encodeURIComponent(verifyToken)}`}
+                  className="font-medium underline underline-offset-3"
+                >
+                  点击验证邮箱
+                </Link>
+              </>
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}

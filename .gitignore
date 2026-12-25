@@ -22,6 +22,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# netlify local build cache
+/.netlify/
+
 # local agent / review artifacts (never commit)
 /.workbuddy/
 /review-shots/
