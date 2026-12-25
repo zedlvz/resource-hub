@@ -10,6 +10,15 @@
 - 文字动效：`components/ui/text/` 下 BlurText（首页主标题按字一次入场，≤600ms）与 ShinyText（首页「最近收录」eyebrow 流光），均保留 React Bits 许可并在减弱动效时输出静态文本；导航、表格、表单不加动效。
 - 背景性能：`components/effects/background-support.ts` 探测 WebGL2 环境（硬件加速 / CPU 软件光栅化 / 不支持），按设备与 `prefers-reduced-motion` 选档，帧率持续偏低时仅在 full ↔ low 之间双向调节而不关闭动效；软件光栅化走超低分辨率低帧率轻量档。Topography / RippleGrid 限帧、降 DPR 与网格数，InfiniteSpiral 限帧。
 
+## 线上访问与自动部署
+
+- 托管平台：**Netlify**（Next.js 运行时插件 `@netlify/plugin-nextjs`，Node 22），构建配置见 `netlify.toml`。
+- 数据库：Neon Serverless PostgreSQL（生产环境通过 `DATABASE_URL` 环境变量注入）。
+- 默认线上地址：<https://resource-hub-zedlvz.netlify.app>（已公开访问，无需登录 Netlify）。
+- 自定义免费域名：<https://resource-hub.bbroot.com>（`www.resource-hub.bbroot.com` 同步指向同一站点，HTTPS 由 Let's Encrypt 签发）。
+- **GitHub 迭代自动上线**：Netlify 已通过 GitHub App 关联公开仓库 `zedlvz/resource-hub` 的 `main` 分支；向 `main` 推送提交后 Netlify 自动执行 `npx prisma generate && npm run build` 并发布新版本。
+- 生产环境变量：`NEXTAUTH_URL` / `AUTH_URL` / `SITE_URL` 与正式域名保持一致；开启强制 HTTPS（`force_ssl`）后建议生产密钥与回调地址同步使用正式域名。
+
 ## 下载中心与小助手（6D）
 
 - **范围**：包含下载源管理（`/api/download-sources`、`/api/admin/download-sources`）、下载任务（`/api/downloads`、`/api/downloads/[id]/action`）、设备配对与管理（`/api/downloads/devices*`）、小助手代理接口（`/api/agent/pair`、`heartbeat`、`tasks/pull`、`progress`、`reparse`）及小助手安装包下发（`/api/assistant-package`）。
