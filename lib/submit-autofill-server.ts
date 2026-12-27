@@ -50,11 +50,14 @@ function githubHeaders(): Record<string, string> {
   return headers;
 }
 
-async function fetchGithubJson(url: string): Promise<Record<string, unknown> | null> {
+async function fetchGithubJson(
+  url: string,
+  timeoutMs = 3500,
+): Promise<Record<string, unknown> | null> {
   try {
     const res = await fetch(url, {
       headers: githubHeaders(),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -109,12 +112,13 @@ function normName(s: string): string {
 
 export async function searchBestGithubRepo(query: string): Promise<GithubRepoInfo | null> {
   const clean = sanitizePlainText(query, 60);
-  if (!clean || isBannedResourceText(clean)) return null;
+  const target = normName(clean);
+  if (!target || isBannedResourceText(clean)) return null;
   const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(`${clean} in:name`)}&sort=stars&order=desc&per_page=8`;
   const data = await fetchGithubJson(url);
   if (!data || !Array.isArray(data.items)) return null;
 
-  const target = normName(clean);
+  // 仅接受仓库名与目标规范化后完全一致的候选，避免 xiaoyao 误配到 xiaoyaosearch 这类同前缀项目
   const candidates = data.items
     .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === "object"))
     .filter((it) => it.archived !== true && it.fork !== true)
@@ -123,11 +127,8 @@ export async function searchBestGithubRepo(query: string): Promise<GithubRepoInf
       const repoName = typeof it.name === "string" ? it.name : "";
       const desc = typeof it.description === "string" ? it.description : "";
       const stars = typeof it.stargazers_count === "number" ? it.stargazers_count : 0;
-      const n = normName(repoName);
-      let score = Math.log10(stars + 1) * 5;
-      if (n === target) score += 1000;
-      else if (target.length >= 3 && (n.startsWith(target) || n.includes(target))) score += 300;
-      if (isBannedResourceText(`${repoName} ${desc}`)) score = -1;
+      const exact = normName(repoName) === target;
+      const score = exact && !isBannedResourceText(`${repoName} ${desc}`) ? stars : -1;
       return { fullName, score };
     })
     .filter((c) => c.fullName.includes("/") && c.score >= 0)
@@ -192,15 +193,21 @@ function extractGithubLinkFromHtml(html: string): string | null {
   return null;
 }
 
-/** 仅读取公开网页的 title/meta 标签，手动逐跳校验重定向 URL，最多读取 200KB HTML。 */
+/** 仅读取公开网页的 title/meta 标签，手动逐跳校验重定向 URL，最多读取 200KB HTML；整体耗时受 timeoutMs 硬上限约束。 */
 export async function fetchWebsiteMetaSafe(
   rawUrl: string,
+  timeoutMs = 7000,
 ): Promise<{ meta: WebsiteMeta | null; error: string | null }> {
   let current = normalizeUrl(rawUrl);
   if (!current || !isSafeUrl(current)) return { meta: null, error: "链接不合法或指向内网地址" };
 
+  const deadline = Date.now() + timeoutMs;
   try {
     for (let hop = 0; hop < 4; hop++) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 200) {
+        return { meta: null, error: "网页读取超时（已限制总耗时）" };
+      }
       const res: Response = await fetch(current, {
         method: "GET",
         redirect: "manual",
@@ -209,7 +216,7 @@ export async function fetchWebsiteMetaSafe(
           Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
           "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.6",
         },
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(remainingMs),
         cache: "no-store",
       });
 
@@ -279,6 +286,48 @@ export async function fetchWebsiteMetaSafe(
   }
 }
 
+const PARKED_DOMAIN_RE =
+  /域名出售|域名转让|此域名|域名停放|domain (?:is )?for sale|buy this domain|this domain (?:is|may be)|parked domain|godaddy|sedo|hugedomains|afternic/i;
+const SOFTWARE_SITE_RE =
+  /软件|客户端|下载|加速器|游戏加速|工具|助手|输入法|播放器|浏览器|压缩|清理|桌面|software|download|\bclient\b|desktop|\bapp\b|utility|accelerator/i;
+
+function rootDomainLabel(hostname: string): string {
+  const parts = hostname.toLowerCase().split(".").filter(Boolean);
+  if (parts.length < 2) return "";
+  const compound = new Set(["com.cn", "net.cn", "org.cn", "co.uk", "co.jp", "com.hk", "com.tw"]);
+  const lastTwo = parts.slice(-2).join(".");
+  return parts[parts.length - (compound.has(lastTwo) ? 3 : 2)] ?? "";
+}
+
+/** 本地安装包无同名 GitHub 仓库时，仅探测二级域名与名称完全一致的常见官网域名，并严格排除停放页与无关站点。 */
+export async function findOfficialSiteByName(cleanName: string): Promise<WebsiteMeta | null> {
+  const clean = sanitizePlainText(cleanName, 40).toLowerCase();
+  if (!/^[a-z][a-z0-9-]{3,29}$/.test(clean)) return null;
+  const origins = ["com", "co", "cn"].flatMap((tld) => [
+    `https://${clean}.${tld}`,
+    `https://www.${clean}.${tld}`,
+  ]);
+  // 6 个域名并发探测，每个带整体 2800ms 截止时限，避免个别无响应域名拖垮整个识别接口
+  const results = await Promise.all(origins.map((u) => fetchWebsiteMetaSafe(u, 2800)));
+  const seen = new Set<string>();
+  for (const { meta } of results) {
+    if (!meta || !meta.title || seen.has(meta.url)) continue;
+    seen.add(meta.url);
+    let host = "";
+    try {
+      host = new URL(meta.url).hostname;
+    } catch {
+      continue;
+    }
+    if (normName(rootDomainLabel(host)) !== normName(clean)) continue;
+    const blob = `${meta.title} ${meta.description ?? ""}`;
+    if (isBannedResourceText(blob) || PARKED_DOMAIN_RE.test(blob)) continue;
+    if (!SOFTWARE_SITE_RE.test(blob)) continue;
+    return meta;
+  }
+  return null;
+}
+
 function truncateUtf8Bytes(text: string, maxBytes: number): string {
   let out = "";
   let bytes = 0;
@@ -310,7 +359,7 @@ export async function translateToChinese(text: string): Promise<string> {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(langpair)}`;
     const res = await fetch(url, {
       headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3000),
       cache: "no-store",
     });
     if (!res.ok) return text;

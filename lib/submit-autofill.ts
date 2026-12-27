@@ -231,7 +231,7 @@ const KEYWORD_RULES: { slug: string; re: RegExp }[] = [
   },
   {
     slug: "software",
-    re: /desktop app|windows app|electron|tauri|\.exe\b|gui app|桌面软件|客户端/i,
+    re: /desktop app|windows app|electron|tauri|\.exe\b|gui app|桌面软件|客户端|游戏加速|网游加速|加速器|game accelerator/i,
   },
 ];
 

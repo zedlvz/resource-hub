@@ -17,6 +17,7 @@ import {
 import {
   fetchGithubRepo,
   fetchWebsiteMetaSafe,
+  findOfficialSiteByName,
   parseGithubRepoUrl,
   searchBestGithubRepo,
   translateToChinese,
@@ -91,7 +92,6 @@ export async function POST(request: Request) {
     if (directRepo) {
       repo = await fetchGithubRepo(directRepo.owner, directRepo.repo);
       if (repo) {
-        officialUrl = repo.homepage || repo.htmlUrl;
         githubUrl = repo.htmlUrl;
         matchSource = "github";
       } else {
@@ -122,16 +122,28 @@ export async function POST(request: Request) {
       officialUrl = repo.homepage || repo.htmlUrl;
       githubUrl = repo.htmlUrl;
       matchSource = "github";
+    } else if (!input.categoryHint || input.categoryHint === "software") {
+      const site = await findOfficialSiteByName(input.cleanName);
+      if (site) {
+        officialUrl = site.url;
+        websiteTitle = site.title;
+        websiteDesc = site.description;
+        matchSource = "website";
+      }
     }
   }
 
+  const websiteShortName = websiteTitle
+    ? sanitizePlainText(websiteTitle.split(/[-_|–—]/)[0], 120)
+    : "";
   const nameCandidate =
+    (matchSource === "website" ? websiteShortName : "") ||
     (repo?.name ? sanitizePlainText(repo.name, 120) : "") ||
-    (websiteTitle ? sanitizePlainText(websiteTitle.split(/[-_|–—]/)[0], 120) : "") ||
+    websiteShortName ||
     sanitizePlainText(input.cleanName, 120) ||
     "未命名资源";
 
-  if (isBannedResourceText(`${nameCandidate} ${repo?.description ?? ""}`)) {
+  if (isBannedResourceText(`${nameCandidate} ${repo?.description ?? ""} ${websiteDesc ?? ""}`)) {
     return apiError(
       "VALIDATION",
       "该资源命中不支持收录的关键词（如破解、翻墙、色情或赌博类），无法自动填充",
@@ -139,19 +151,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const textBlob = `${repo?.topics.join(" ") ?? ""} ${repo?.description ?? ""} ${websiteDesc ?? ""} ${input.cleanName}`;
+  const textBlob =
+    matchSource === "github"
+      ? `${repo?.topics.join(" ") ?? ""} ${repo?.description ?? ""} ${websiteDesc ?? ""} ${input.cleanName}`
+      : `${websiteTitle ?? ""} ${websiteDesc ?? ""} ${input.cleanName} ${input.taglineHint ?? ""}`;
   const fallbackSlug =
     input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
       ? input.categoryHint
       : matchSource === "github"
         ? "opensource"
         : "software";
-  const inferred = inferCategoryFromText(textBlob, fallbackSlug);
+  const inferred =
+    !manualUrl && input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
+      ? {
+          categorySlug: input.categoryHint,
+          resourceType: CATEGORY_TYPE_MAP[input.categoryHint],
+        }
+      : inferCategoryFromText(textBlob, fallbackSlug);
 
   const platforms = new Set<Platform>(input.platformsHint);
-  for (const p of inferPlatformsFromText(
-    `${repo?.topics.join(" ") ?? ""} ${repo?.description ?? ""}`,
-  )) {
+  for (const p of inferPlatformsFromText(textBlob)) {
     platforms.add(p);
   }
   if (inferred.resourceType === "tutorial") {
@@ -170,11 +189,13 @@ export async function POST(request: Request) {
   const cleanWebDesc = websiteDesc && websiteDesc.length >= 15 ? websiteDesc : null;
   const cleanHint = input.taglineHint && input.taglineHint.length >= 8 ? input.taglineHint : null;
   const rawTagline =
-    cleanRepoDesc ||
-    cleanWebDesc ||
+    (matchSource === "website" ? cleanWebDesc || cleanRepoDesc : cleanRepoDesc || cleanWebDesc) ||
     cleanHint ||
     `${nameCandidate}（支持 ${finalPlatforms.join(" / ")} 的工具资源）`;
-  const repoDescZh = repo?.description ? await translateToChinese(repo.description) : null;
+  const repoDescZh =
+    matchSource === "github" && repo?.description
+      ? await translateToChinese(repo.description)
+      : null;
   const taglineTranslated =
     repoDescZh && rawTagline === repo?.description
       ? repoDescZh
@@ -183,7 +204,7 @@ export async function POST(request: Request) {
   const sourceNote =
     matchSource === "github" && repo
       ? `根据公开仓库 ${repo.htmlUrl} 的公开信息自动整理。`
-      : matchSource === "website" && manualUrl
+      : matchSource === "website"
         ? `根据官网 ${officialUrl} 的公开标题与简介自动整理。`
         : "根据本地文件名在浏览器本地解析，暂未自动匹配到公开仓库或官网。";
 
@@ -196,14 +217,20 @@ export async function POST(request: Request) {
       ? resourceType
       : CATEGORY_TYPE_MAP[categorySlug],
     platforms: finalPlatforms,
-    licenseType: repo?.license || input.licenseHint || null,
-    isOpenSource: Boolean(repo),
-    version: repo?.version || input.versionHint || null,
+    licenseType:
+      matchSource === "github"
+        ? repo?.license || input.licenseHint || null
+        : input.licenseHint || null,
+    isOpenSource: matchSource === "github" && Boolean(repo),
+    version:
+      matchSource === "github"
+        ? repo?.version || input.versionHint || null
+        : input.versionHint || null,
     officialUrl: officialUrl && isSafeUrl(officialUrl) ? officialUrl : "",
     githubUrl: githubUrl && isSafeUrl(githubUrl) ? githubUrl : null,
   };
 
-  if (repo?.description && repoDescZh) {
+  if (matchSource === "github" && repo?.description && repoDescZh) {
     draft.description = [
       repoDescZh,
       "",
@@ -233,7 +260,7 @@ export async function POST(request: Request) {
 
   if (!draft.officialUrl) {
     warnings.push(
-      "冷门本地安装包未自动匹配到公开仓库：请补一条该软件的公网链接（官网 / 下载页 / GitHub），可点「按链接补全简介」自动读取介绍。",
+      "为避免误配到其他同名软件，未自动填入未经确认的仓库链接。请补一条该软件的公网链接（官网 / 下载页 / GitHub），可点「按链接补全简介」自动读取介绍。",
     );
   }
 
