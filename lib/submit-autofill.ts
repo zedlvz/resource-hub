@@ -167,6 +167,7 @@ export function extractCleanName(rawFileName: string): string {
   const rawStem = stripExtension(rawFileName.split(/[\\/]/).pop() || rawFileName).trim();
   const base = rawStem
     .replace(/[-_ ]v?\d+\.\d+(\.\d+)*([-+.][a-z0-9]+)*/gi, " ")
+    .replace(/v?\d{4}\.\d{1,2}(?:\.\d+)*/gi, " ")
     .replace(/[-_ ]?(setup|installer)\d*(?=[-_ ]|$)/gi, " ")
     .trim();
   const tokens = base
@@ -176,6 +177,7 @@ export function extractCleanName(rawFileName: string): string {
     .filter((t) => !NOISE_WORDS.has(t.toLowerCase()))
     .filter((t) => !/^v\d+(\.\d+)*$/i.test(t))
     .filter((t) => !/^\d+\.\d+(\.\d+)*([a-z0-9-]*)?$/i.test(t))
+    .filter((t) => !/^(?=.*[a-f])[0-9a-f]{7,}$/i.test(t))
     .filter((t) => !/^(x64|x86|win|mac)\d*$/i.test(t));
 
   const joined = tokens

@@ -105,6 +105,7 @@ export function SubmitAutofillBox({ onApply }: Props) {
         versionHint: local.versionHint,
         licenseHint: local.licenseHint,
         officialUrlHint: null,
+        fromLocalFile: true,
       },
       summary,
     );

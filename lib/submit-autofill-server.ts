@@ -50,32 +50,51 @@ function githubHeaders(): Record<string, string> {
   return headers;
 }
 
+const githubJsonCache = new Map<string, { at: number; data: Record<string, unknown> }>();
+const GITHUB_CACHE_TTL_MS = 20 * 60 * 1000;
+let githubRateLimitedUntil = 0;
+
+export function isGithubRateLimitedRecently(): boolean {
+  return Date.now() < githubRateLimitedUntil;
+}
+
 async function fetchGithubJson(
   url: string,
-  timeoutMs = 3500,
+  timeoutMs = 2500,
 ): Promise<Record<string, unknown> | null> {
+  const hit = githubJsonCache.get(url);
+  if (hit && Date.now() - hit.at < GITHUB_CACHE_TTL_MS) return hit.data;
   try {
     const res = await fetch(url, {
       headers: githubHeaders(),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
+    if (res.status === 403 || res.status === 429) githubRateLimitedUntil = Date.now() + 60_000;
     if (!res.ok) return null;
     const data: unknown = await res.json();
-    return data && typeof data === "object" && !Array.isArray(data)
-      ? (data as Record<string, unknown>)
-      : null;
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      const obj = data as Record<string, unknown>;
+      if (githubJsonCache.size > 500) githubJsonCache.clear();
+      githubJsonCache.set(url, { at: Date.now(), data: obj });
+      return obj;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-export async function fetchGithubRepo(owner: string, repo: string): Promise<GithubRepoInfo | null> {
+export async function fetchGithubRepo(
+  owner: string,
+  repo: string,
+  timeoutMs = 2500,
+): Promise<GithubRepoInfo | null> {
   if (!GITHUB_PART_RE.test(owner) || !GITHUB_PART_RE.test(repo)) return null;
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const [detail, release] = await Promise.all([
-    fetchGithubJson(base),
-    fetchGithubJson(`${base}/releases/latest`),
+    fetchGithubJson(base, timeoutMs),
+    fetchGithubJson(`${base}/releases/latest`, timeoutMs),
   ]);
   if (!detail || typeof detail.html_url !== "string") return null;
 
@@ -273,7 +292,7 @@ export async function fetchWebsiteMetaSafe(
       return {
         meta: {
           url: current,
-          title: ogSite || title || null,
+          title: title || ogSite || null,
           description: desc ? sanitizePlainText(desc, 200) : null,
           githubUrl,
         },
@@ -291,7 +310,7 @@ const PARKED_DOMAIN_RE =
 const SOFTWARE_SITE_RE =
   /软件|客户端|下载|加速器|游戏加速|工具|助手|输入法|播放器|浏览器|压缩|清理|桌面|software|download|\bclient\b|desktop|\bapp\b|utility|accelerator/i;
 
-function rootDomainLabel(hostname: string): string {
+export function rootDomainLabel(hostname: string): string {
   const parts = hostname.toLowerCase().split(".").filter(Boolean);
   if (parts.length < 2) return "";
   const compound = new Set(["com.cn", "net.cn", "org.cn", "co.uk", "co.jp", "com.hk", "com.tw"]);
@@ -301,31 +320,37 @@ function rootDomainLabel(hostname: string): string {
 
 /** 本地安装包无同名 GitHub 仓库时，仅探测二级域名与名称完全一致的常见官网域名，并严格排除停放页与无关站点。 */
 export async function findOfficialSiteByName(cleanName: string): Promise<WebsiteMeta | null> {
-  const clean = sanitizePlainText(cleanName, 40).toLowerCase();
+  const clean = sanitizePlainText(cleanName, 40).toLowerCase().replace(/\s+/g, "");
   if (!/^[a-z][a-z0-9-]{3,29}$/.test(clean)) return null;
-  const origins = ["com", "co", "cn"].flatMap((tld) => [
+  const cleanNorm = normName(clean);
+  const origins = ["com", "cn", "org", "co"].flatMap((tld) => [
     `https://${clean}.${tld}`,
     `https://www.${clean}.${tld}`,
   ]);
-  // 6 个域名并发探测，每个带整体 2800ms 截止时限，避免个别无响应域名拖垮整个识别接口
-  const results = await Promise.all(origins.map((u) => fetchWebsiteMetaSafe(u, 2800)));
+  // 8 个域名并发探测，每个带整体 3200ms 截止时限，并发执行互不叠加耗时
+  const results = await Promise.all(origins.map((u) => fetchWebsiteMetaSafe(u, 3200)));
   const seen = new Set<string>();
-  for (const { meta } of results) {
-    if (!meta || !meta.title || seen.has(meta.url)) continue;
+  const scored: { meta: WebsiteMeta; score: number; idx: number }[] = [];
+  results.forEach(({ meta }, idx) => {
+    if (!meta || !meta.title || seen.has(meta.url)) return;
     seen.add(meta.url);
     let host = "";
     try {
       host = new URL(meta.url).hostname;
     } catch {
-      continue;
+      return;
     }
-    if (normName(rootDomainLabel(host)) !== normName(clean)) continue;
+    if (normName(rootDomainLabel(host)) !== cleanNorm) return;
     const blob = `${meta.title} ${meta.description ?? ""}`;
-    if (isBannedResourceText(blob) || PARKED_DOMAIN_RE.test(blob)) continue;
-    if (!SOFTWARE_SITE_RE.test(blob)) continue;
-    return meta;
-  }
-  return null;
+    if (isBannedResourceText(blob) || PARKED_DOMAIN_RE.test(blob)) return;
+    // 标题直接包含软件英文名本体的可信度最高；纯中文标题仍需软件类关键词佐证，防止撞名 SEO 站混入
+    const asciiTitleMatch = cleanNorm.length >= 4 && normName(meta.title).includes(cleanNorm);
+    if (!asciiTitleMatch && !SOFTWARE_SITE_RE.test(blob)) return;
+    const score = (asciiTitleMatch ? 100 : 0) + (meta.githubUrl ? 15 : 0);
+    scored.push({ meta, score, idx });
+  });
+  scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return scored[0]?.meta ?? null;
 }
 
 function truncateUtf8Bytes(text: string, maxBytes: number): string {
@@ -359,7 +384,7 @@ export async function translateToChinese(text: string): Promise<string> {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(langpair)}`;
     const res = await fetch(url, {
       headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(2000),
       cache: "no-store",
     });
     if (!res.ok) return text;

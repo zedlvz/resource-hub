@@ -18,6 +18,7 @@ import {
   fetchGithubRepo,
   fetchWebsiteMetaSafe,
   findOfficialSiteByName,
+  isGithubRateLimitedRecently,
   parseGithubRepoUrl,
   searchBestGithubRepo,
   translateToChinese,
@@ -58,6 +59,7 @@ const autofillRequestSchema = z.object({
   versionHint: z.string().trim().max(40).nullable().optional(),
   licenseHint: z.string().trim().max(40).nullable().optional(),
   officialUrlHint: z.string().trim().max(500).nullable().optional(),
+  fromLocalFile: z.boolean().default(false),
 });
 
 export async function POST(request: Request) {
@@ -117,29 +119,94 @@ export async function POST(request: Request) {
       }
     }
   } else {
-    repo = await searchBestGithubRepo(input.cleanName);
-    if (repo) {
-      officialUrl = repo.homepage || repo.htmlUrl;
+    // 本地文件识别：GitHub 同名仓库与官网域名探测并发进行，再做交叉核验（官网优先于未核实的同名仓库）
+    const trySite =
+      !input.categoryHint || input.categoryHint === "software"
+        ? findOfficialSiteByName(input.cleanName)
+        : Promise.resolve(null);
+    const [foundRepo, foundSite] = await Promise.all([
+      searchBestGithubRepo(input.cleanName),
+      trySite,
+    ]);
+
+    // 若官网页面直接挂了 GitHub 仓库链接，该链接由官网背书，最可信（可覆盖仓库名含连字符导致搜索漏检的情况）
+    let siteRepo: GithubRepoInfo | null = null;
+    if (foundSite?.githubUrl) {
+      const ghFromSite = parseGithubRepoUrl(foundSite.githubUrl);
+      if (ghFromSite) siteRepo = await fetchGithubRepo(ghFromSite.owner, ghFromSite.repo, 2600);
+    }
+
+    const bareHost = (h: string) => h.replace(/^www\./i, "").toLowerCase();
+    const sameOfficialHost = (hostA: string, hostB: string): boolean => {
+      const a = bareHost(hostA);
+      const b = bareHost(hostB);
+      if (!a || !b) return false;
+      return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+    };
+    // 可信仓库：声明了官网主页，或简介充实且有一定社区认可（避免 7 星零简介空壳仓库抢走官网）
+    const isCredibleRepo = (r: GithubRepoInfo | null): boolean =>
+      Boolean(r && (r.homepage || (r.description && r.description.length >= 12 && r.stars >= 50)));
+
+    if (siteRepo && foundSite) {
+      // 1. 官网挂了该 GitHub 仓库链接（互相背书）：官网与仓库信息都填
+      repo = siteRepo;
       githubUrl = repo.htmlUrl;
       matchSource = "github";
-    } else if (!input.categoryHint || input.categoryHint === "software") {
-      const site = await findOfficialSiteByName(input.cleanName);
-      if (site) {
-        officialUrl = site.url;
-        websiteTitle = site.title;
-        websiteDesc = site.description;
-        matchSource = "website";
+      officialUrl = foundSite.url;
+      websiteTitle = foundSite.title;
+      websiteDesc = foundSite.description;
+    } else if (isCredibleRepo(foundRepo)) {
+      // 2. GitHub 同名可信仓库优先于未互证的域名探测网站（防止第三方中文下载站截胡开源项目）
+      const credible = foundRepo as GithubRepoInfo;
+      repo = credible;
+      githubUrl = credible.htmlUrl;
+      matchSource = "github";
+      if (
+        foundSite &&
+        credible.homepage &&
+        sameOfficialHost(new URL(foundSite.url).hostname, new URL(credible.homepage).hostname)
+      ) {
+        officialUrl = foundSite.url;
+        websiteTitle = foundSite.title;
+        websiteDesc = foundSite.description;
+      } else if (credible.homepage) {
+        const homeMeta = await fetchWebsiteMetaSafe(credible.homepage, 2000);
+        const home = homeMeta.meta;
+        officialUrl = home ? home.url : credible.homepage;
+        websiteTitle = home ? home.title : null;
+        websiteDesc = home ? home.description : null;
+      } else {
+        officialUrl = credible.htmlUrl;
+        websiteTitle = null;
+        websiteDesc = null;
       }
+    } else if (foundSite) {
+      // 3. 没有可信同名仓库、官网探测有效：优先信官网，不附会同名空壳仓库
+      officialUrl = foundSite.url;
+      websiteTitle = foundSite.title;
+      websiteDesc = foundSite.description;
+      matchSource = "website";
+    } else if (foundRepo) {
+      // 4. 仅有同名弱仓库兜底：填入仓库地址并提示人工核对
+      repo = foundRepo;
+      githubUrl = repo.htmlUrl;
+      matchSource = "github";
+      officialUrl = repo.htmlUrl;
+      warnings.push(
+        "匹配到同名 GitHub 仓库，但该仓库未填写官网主页。若你要收录的是闭源软件官网，请核对简介与链接后再确认。",
+      );
     }
   }
 
   const websiteShortName = websiteTitle
-    ? sanitizePlainText(websiteTitle.split(/[-_|–—]/)[0], 120)
+    ? sanitizePlainText(
+        websiteTitle.split(/[-_|–—｜:：]/)[0].replace(/\s*(?:官方网站|官网|首页)$/, ""),
+        120,
+      )
     : "";
   const nameCandidate =
-    (matchSource === "website" ? websiteShortName : "") ||
-    (repo?.name ? sanitizePlainText(repo.name, 120) : "") ||
     websiteShortName ||
+    (repo?.name ? sanitizePlainText(repo.name, 120) : "") ||
     sanitizePlainText(input.cleanName, 120) ||
     "未命名资源";
 
@@ -151,18 +218,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const textBlob =
-    matchSource === "github"
-      ? `${repo?.topics.join(" ") ?? ""} ${repo?.description ?? ""} ${websiteDesc ?? ""} ${input.cleanName}`
-      : `${websiteTitle ?? ""} ${websiteDesc ?? ""} ${input.cleanName} ${input.taglineHint ?? ""}`;
-  const fallbackSlug =
-    input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
+  const textBlob = repo
+    ? `${repo.topics.join(" ")} ${repo.description ?? ""} ${websiteDesc ?? ""} ${input.cleanName}`
+    : `${websiteTitle ?? ""} ${websiteDesc ?? ""} ${input.cleanName} ${input.taglineHint ?? ""}`;
+  const fallbackSlug = repo
+    ? "opensource"
+    : input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
       ? input.categoryHint
-      : matchSource === "github"
-        ? "opensource"
-        : "software";
+      : "software";
   const inferred =
-    !manualUrl && input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
+    !manualUrl && !repo && input.categoryHint && CATEGORY_TYPE_MAP[input.categoryHint]
       ? {
           categorySlug: input.categoryHint,
           resourceType: CATEGORY_TYPE_MAP[input.categoryHint],
@@ -176,7 +241,8 @@ export async function POST(request: Request) {
   if (inferred.resourceType === "tutorial") {
     platforms.delete("iOS");
   }
-  const finalPlatforms: Platform[] = platforms.size > 0 ? [...platforms] : ["Web"];
+  const finalPlatforms: Platform[] =
+    platforms.size > 0 ? [...platforms] : input.fromLocalFile ? ["Windows"] : ["Web"];
 
   // 数据库中必须真实存在的分类才返回给前端
   const dbCategory = await prisma.category.findUnique({ where: { slug: inferred.categorySlug } });
@@ -189,17 +255,14 @@ export async function POST(request: Request) {
   const cleanWebDesc = websiteDesc && websiteDesc.length >= 15 ? websiteDesc : null;
   const cleanHint = input.taglineHint && input.taglineHint.length >= 8 ? input.taglineHint : null;
   const rawTagline =
-    (matchSource === "website" ? cleanWebDesc || cleanRepoDesc : cleanRepoDesc || cleanWebDesc) ||
+    cleanWebDesc ||
+    cleanRepoDesc ||
     cleanHint ||
     `${nameCandidate}（支持 ${finalPlatforms.join(" / ")} 的工具资源）`;
-  const repoDescZh =
-    matchSource === "github" && repo?.description
-      ? await translateToChinese(repo.description)
-      : null;
-  const taglineTranslated =
-    repoDescZh && rawTagline === repo?.description
-      ? repoDescZh
-      : await translateToChinese(rawTagline);
+  const [repoDescZh, taglineTranslated] = await Promise.all([
+    repo?.description ? translateToChinese(repo.description) : Promise.resolve(null),
+    translateToChinese(rawTagline),
+  ]);
   const tagline = sanitizePlainText(taglineTranslated, 200);
   const sourceNote =
     matchSource === "github" && repo
@@ -217,20 +280,14 @@ export async function POST(request: Request) {
       ? resourceType
       : CATEGORY_TYPE_MAP[categorySlug],
     platforms: finalPlatforms,
-    licenseType:
-      matchSource === "github"
-        ? repo?.license || input.licenseHint || null
-        : input.licenseHint || null,
-    isOpenSource: matchSource === "github" && Boolean(repo),
-    version:
-      matchSource === "github"
-        ? repo?.version || input.versionHint || null
-        : input.versionHint || null,
+    licenseType: repo ? repo.license || input.licenseHint || null : input.licenseHint || null,
+    isOpenSource: Boolean(repo),
+    version: repo ? repo.version || input.versionHint || null : input.versionHint || null,
     officialUrl: officialUrl && isSafeUrl(officialUrl) ? officialUrl : "",
     githubUrl: githubUrl && isSafeUrl(githubUrl) ? githubUrl : null,
   };
 
-  if (matchSource === "github" && repo?.description && repoDescZh) {
+  if (repo?.description && repoDescZh) {
     draft.description = [
       repoDescZh,
       "",
@@ -256,6 +313,12 @@ export async function POST(request: Request) {
       return keys.has(officialKey) || (ghKey !== null && keys.has(ghKey));
     });
     if (hit) alreadyCollectedName = hit.name;
+  }
+
+  if (!manualUrl && !repo && isGithubRateLimitedRecently()) {
+    warnings.push(
+      "GitHub 接口当前触发访问限流，本次未能读取仓库详情，已按官网或本地结果处理；可稍后再试或手动补链接。",
+    );
   }
 
   if (!draft.officialUrl) {
