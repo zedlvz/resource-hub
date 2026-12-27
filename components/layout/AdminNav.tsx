@@ -30,10 +30,10 @@ export function AdminNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 shrink-0 items-center rounded-sm border-l-2 px-2.5 text-13 transition-colors duration-120 ease-out sm:h-8",
+                  "inline-flex h-10 shrink-0 items-center rounded-md border-l-2 px-2.5 text-13 transition-colors duration-200 ease-out sm:h-8",
                   active
-                    ? "border-primary bg-primary-tint font-medium text-primary-hover"
-                    : "border-transparent text-ink-secondary hover:border-line-strong hover:bg-subtle hover:text-ink",
+                    ? "border-white bg-white/[0.08] font-medium text-white"
+                    : "border-transparent text-ink-secondary hover:border-white/20 hover:bg-white/[0.04] hover:text-white",
                 )}
               >
                 {item.label}
@@ -44,7 +44,7 @@ export function AdminNav() {
       </nav>
 
       <aside aria-label="后台导航" className="hidden w-sidebar shrink-0 lg:block">
-        <div className="sticky top-[68px] rounded-md border border-line bg-surface p-2">
+        <div className="sticky top-[68px] rounded-lg border border-white/10 bg-[#0e1217] p-2">
           <div className="px-2.5 pb-1.5 pt-1 text-12 font-medium text-ink-muted">审核后台</div>
           <nav className="flex flex-col">
             {NAV_ITEMS.map((item) => {
@@ -55,10 +55,10 @@ export function AdminNav() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "border-l-2 px-2.5 py-1.5 text-13 transition-[color,background-color,border-color,transform] duration-120 ease-out",
+                    "rounded-md border-l-2 px-2.5 py-1.5 text-13 transition-colors duration-200 ease-out",
                     active
-                      ? "border-primary bg-primary-tint font-medium text-primary-hover"
-                      : "border-transparent text-ink-secondary hover:border-line-strong hover:bg-subtle hover:text-ink motion-safe:hover:translate-x-0.5",
+                      ? "border-white bg-white/[0.08] font-medium text-white"
+                      : "border-transparent text-ink-secondary hover:border-white/20 hover:bg-white/[0.04] hover:text-white",
                   )}
                 >
                   {item.label}

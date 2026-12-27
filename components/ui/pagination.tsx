@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -43,11 +44,11 @@ function PaginationLink({ className, isActive, ...props }: PaginationLinkProps) 
         className,
       )}
     >
-      <a
+      <Link
         aria-current={isActive ? "page" : undefined}
         data-slot="pagination-link"
         data-active={isActive || undefined}
-        {...props}
+        {...(props as React.ComponentProps<typeof Link>)}
       />
     </Button>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 type RevealProps = {
   children: React.ReactNode;
@@ -9,44 +9,60 @@ type RevealProps = {
   distance?: number;
 };
 
-/** 苹果式滚动渐显：进入视口后仅做位移 + 透明度缓动（无模糊滤镜），纯 CSS transition。 */
-export function Reveal({ children, className, delay = 0, distance = 28 }: RevealProps) {
+/**
+ * 滚动渐显（SSR 默认完全可见，不在首帧设置 opacity:0）：
+ * 客户端挂载后仅对当前视口下方的元素做 8px 轻量入场，进入视口播放一次，结束后清回 transform:none。
+ */
+export function Reveal({ children, className, delay = 0, distance = 8 }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(true);
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.88) return;
+
+    const offset = Math.min(Math.max(distance, 0), 8);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    el.style.opacity = "0";
+    el.style.transform = `translate3d(0, ${offset}px, 0)`;
+
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShown(true);
-          io.disconnect();
-        }
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        io.disconnect();
+        el.style.transitionProperty = "opacity, transform";
+        el.style.transitionDuration = "300ms";
+        el.style.transitionTimingFunction = "cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transitionDelay = `${Math.min(delay, 120)}ms`;
+        el.style.opacity = "1";
+        el.style.transform = "translate3d(0, 0, 0)";
+        timer = setTimeout(
+          () => {
+            el.style.opacity = "";
+            el.style.transform = "";
+            el.style.transitionProperty = "";
+            el.style.transitionDuration = "";
+            el.style.transitionTimingFunction = "";
+            el.style.transitionDelay = "";
+          },
+          360 + Math.min(delay, 120),
+        );
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      io.disconnect();
+      if (timer) clearTimeout(timer);
+      el.style.opacity = "";
+      el.style.transform = "";
+    };
+  }, [delay, distance]);
 
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: shown ? 1 : 0,
-        transform: shown ? "translate3d(0,0,0)" : `translate3d(0, ${distance}px, 0)`,
-        transitionProperty: "opacity, transform",
-        transitionDuration: "850ms",
-        transitionTimingFunction: "cubic-bezier(0.28, 0.11, 0.32, 1)",
-        transitionDelay: `${delay}ms`,
-      }}
-    >
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

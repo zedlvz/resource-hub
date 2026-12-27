@@ -2,13 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type LabHeroSceneProps = {
-  active: boolean;
-  resetToken: number;
-  anglesTextRef?: React.RefObject<HTMLSpanElement | null>;
-  dialDotRef?: React.RefObject<HTMLDivElement | null>;
-};
-
 const VERT = `#version 300 es
 in vec2 aPos;
 void main() {
@@ -276,9 +269,9 @@ function StaticLabBackdrop() {
   );
 }
 
-export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: LabHeroSceneProps) {
+export function LabHeroScene() {
+  const active = true;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const resetRef = useRef(resetToken);
   const [glFailed, setGlFailed] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -289,10 +282,6 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-
-  useEffect(() => {
-    resetRef.current = resetToken;
-  }, [resetToken]);
 
   useEffect(() => {
     if (!active || reduceMotion) return;
@@ -398,7 +387,6 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
     let curY = 0;
     let targetX = 0;
     let targetY = 0;
-    let lastReset = resetRef.current;
     let scrollAngle = 0;
     let smoothScroll = 0;
 
@@ -426,11 +414,10 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
     let raf = 0;
     let lastDraw = 0;
     const start = performance.now();
-    let frameCount = 0;
 
     const resize = () => {
-      // 限制最大渲染像素量，避免高分屏 GPU 过载
-      const maxPixels = 2_300_000;
+      // 限制最大渲染像素量，避免高分屏 GPU 过载及首屏向画廊滚动时的显存争抢
+      const maxPixels = 1_200_000;
       const rawDpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const cssW = canvas.clientWidth || window.innerWidth;
       const cssH = canvas.clientHeight || window.innerHeight;
@@ -453,11 +440,6 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
       if (now - lastDraw < 31) return;
       lastDraw = now;
 
-      if (resetRef.current !== lastReset) {
-        lastReset = resetRef.current;
-        targetX = 0;
-        targetY = 0;
-      }
       curX += (targetX - curX) * 0.08;
       curY += (targetY - curY) * 0.08;
       smoothScroll += (Math.min(window.scrollY / window.innerHeight, 1.6) - smoothScroll) * 0.12;
@@ -477,17 +459,6 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
       gl.uniform1f(uIntro, introProgress);
       gl.uniform1f(uScroll, smoothScroll);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-      // 低频直接更新 HUD DOM（约 10fps，不触发 React 重渲染）
-      frameCount++;
-      if (frameCount % 3 === 0) {
-        if (anglesTextRef?.current) {
-          anglesTextRef.current.textContent = `${rx.toFixed(2)}  ${ry.toFixed(2)}  ${rz.toFixed(2)}`;
-        }
-        if (dialDotRef?.current) {
-          dialDotRef.current.style.transform = `rotate(${(ry * 42).toFixed(1)}deg)`;
-        }
-      }
     };
 
     raf = requestAnimationFrame(draw);
@@ -507,7 +478,7 @@ export function LabHeroScene({ active, resetToken, anglesTextRef, dialDotRef }: 
       const ext = gl.getExtension("WEBGL_lose_context");
       ext?.loseContext();
     };
-  }, [active, reduceMotion, anglesTextRef, dialDotRef]);
+  }, [active, reduceMotion]);
 
   if (!active || reduceMotion || glFailed) {
     return <StaticLabBackdrop />;

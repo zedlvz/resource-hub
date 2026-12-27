@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-26T15:11:52.512Z",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "method": "three.js 矢量重渲染 2048x1536 PNG → sharp webp 自适应质量 150-450KB",
+  "items": [
+    {
+      "file": "card-01.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2014090,
+      "webpBytes": 176388,
+      "quality": 96
+    },
+    {
+      "file": "card-02.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1899326,
+      "webpBytes": 184662,
+      "quality": 98
+    },
+    {
+      "file": "card-03.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1747835,
+      "webpBytes": 167650,
+      "quality": 98
+    },
+    {
+      "file": "card-04.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2091169,
+      "webpBytes": 179444,
+      "quality": 96
+    },
+    {
+      "file": "card-05.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2002605,
+      "webpBytes": 179970,
+      "quality": 98
+    },
+    {
+      "file": "card-06.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1890006,
+      "webpBytes": 179884,
+      "quality": 98
+    },
+    {
+      "file": "card-07.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1672692,
+      "webpBytes": 167782,
+      "quality": 98
+    },
+    {
+      "file": "card-08.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2018172,
+      "webpBytes": 170032,
+      "quality": 96
+    },
+    {
+      "file": "card-09.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2022681,
+      "webpBytes": 157046,
+      "quality": 96
+    },
+    {
+      "file": "card-10.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1802204,
+      "webpBytes": 175798,
+      "quality": 98
+    },
+    {
+      "file": "card-11.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1622529,
+      "webpBytes": 163954,
+      "quality": 98
+    },
+    {
+      "file": "card-12.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2035702,
+      "webpBytes": 167162,
+      "quality": 96
+    },
+    {
+      "file": "card-13.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2077187,
+      "webpBytes": 170482,
+      "quality": 96
+    },
+    {
+      "file": "card-14.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1855679,
+      "webpBytes": 177672,
+      "quality": 98
+    },
+    {
+      "file": "card-15.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1741555,
+      "webpBytes": 164930,
+      "quality": 98
+    },
+    {
+      "file": "card-16.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1976823,
+      "webpBytes": 163574,
+      "quality": 96
+    },
+    {
+      "file": "card-17.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2094830,
+      "webpBytes": 170460,
+      "quality": 96
+    },
+    {
+      "file": "card-18.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1728470,
+      "webpBytes": 161928,
+      "quality": 98
+    },
+    {
+      "file": "card-19.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1787953,
+      "webpBytes": 169016,
+      "quality": 98
+    },
+    {
+      "file": "card-20.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2017992,
+      "webpBytes": 174120,
+      "quality": 96
+    },
+    {
+      "file": "card-21.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1961100,
+      "webpBytes": 164988,
+      "quality": 96
+    },
+    {
+      "file": "card-22.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1996772,
+      "webpBytes": 154688,
+      "quality": 96
+    },
+    {
+      "file": "card-23.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 1750944,
+      "webpBytes": 168758,
+      "quality": 98
+    },
+    {
+      "file": "card-24.webp",
+      "width": 2048,
+      "height": 1536,
+      "pngBytes": 2090645,
+      "webpBytes": 173810,
+      "quality": 96
+    }
+  ]
+}

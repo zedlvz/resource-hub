@@ -58,7 +58,10 @@ async function resolveCategoryId(value: string): Promise<string | null> {
   return category?.id ?? null;
 }
 
-export async function listResources(filters: ListFilters) {
+async function buildListWhereAndOrder(filters: Omit<ListFilters, "page" | "pageSize">): Promise<{
+  where: Prisma.ResourceWhereInput | null;
+  orderBy: Prisma.ResourceOrderByWithRelationInput[];
+}> {
   const where: Prisma.ResourceWhereInput = { status: "approved" };
 
   const keyword = filters.keyword?.trim();
@@ -71,7 +74,7 @@ export async function listResources(filters: ListFilters) {
   }
   if (filters.category) {
     const categoryId = await resolveCategoryId(filters.category);
-    if (!categoryId) return { items: [], page: filters.page, pageSize: filters.pageSize, total: 0 };
+    if (!categoryId) return { where: null, orderBy: [] };
     where.categoryId = categoryId;
   }
   if (filters.type && (RESOURCE_TYPES as readonly string[]).includes(filters.type)) {
@@ -94,7 +97,14 @@ export async function listResources(filters: ListFilters) {
             { createdAt: "desc" },
           ]
         : [{ createdAt: "desc" }];
+  return { where, orderBy };
+}
 
+export async function listResources(filters: ListFilters) {
+  const { where, orderBy } = await buildListWhereAndOrder(filters);
+  if (!where) {
+    return { items: [], page: filters.page, pageSize: filters.pageSize, total: 0 };
+  }
   const [items, total] = await Promise.all([
     prisma.resource.findMany({
       where,
@@ -106,6 +116,34 @@ export async function listResources(filters: ListFilters) {
     prisma.resource.count({ where }),
   ]);
   return { items, page: filters.page, pageSize: filters.pageSize, total };
+}
+
+/** 3D 卡环完整精简列表（复用同一筛选/排序逻辑，不受 20 条分页限制，不查 description 长文本） */
+export const RING_RESOURCE_SELECT = {
+  id: true,
+  name: true,
+  tagline: true,
+  iconUrl: true,
+  coverUrl: true,
+  category: { select: { slug: true, name: true } },
+} satisfies Prisma.ResourceSelect;
+
+export async function listRingResources(
+  filters: Omit<ListFilters, "page" | "pageSize"> & { limit?: number },
+) {
+  const limit = Math.min(2000, Math.max(1, Math.floor(filters.limit ?? 2000)));
+  const { where, orderBy } = await buildListWhereAndOrder(filters);
+  if (!where) return { items: [], total: 0 };
+  const [items, total] = await Promise.all([
+    prisma.resource.findMany({
+      where,
+      orderBy,
+      take: limit,
+      select: RING_RESOURCE_SELECT,
+    }),
+    prisma.resource.count({ where }),
+  ]);
+  return { items, total };
 }
 
 export function getClientIp(headers: Headers): string {

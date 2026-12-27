@@ -222,7 +222,7 @@ const KEYWORD_RULES: { slug: string; re: RegExp }[] = [
     re: /\bplugins?\b|\bextensions?\b|\bvsix\b|插件/i,
   },
   {
-    slug: "scripts",
+    slug: "software",
     re: /\bscripts?\b|\bautomation script\b|\bbash script\b|\bpowershell script\b|脚本/i,
   },
   {

@@ -18,10 +18,12 @@ export default async function MySubmissionsPage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
+  const sp = await searchParams;
   const user = await requireUser();
-  if (!user) redirect("/login");
+  const pageParam = typeof sp.page === "string" ? `?page=${encodeURIComponent(sp.page)}` : "";
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/me/submissions${pageParam}`)}`);
 
-  const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const [items, total] = await Promise.all([
     prisma.resource.findMany({
       where: { submitterId: user.id },

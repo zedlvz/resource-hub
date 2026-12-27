@@ -10,8 +10,8 @@ interface AdminShellProps {
 
 export function AdminShell({ nickname, children }: AdminShellProps) {
   return (
-    <div className="theme-dusk flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
+    <div data-admin-shell="" className="flex min-h-screen flex-col bg-[#0a0d12] text-ink">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0e1217]">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-ink">
             <span aria-hidden="true" className="h-5 w-0.5 bg-primary" />

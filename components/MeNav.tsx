@@ -6,36 +6,38 @@ import type { CSSProperties } from "react";
 
 import PillNav, { type PillNavItem } from "@/components/layout/PillNav/PillNav";
 
-const NAV_ITEMS: PillNavItem[] = [
+// 下载中心、提交资源、退出登录均只在顶栏出现一次；此处仅保留用户中心子页面入口
+const BASE_NAV_ITEMS: PillNavItem[] = [
   { href: "/me", label: "概览" },
   { href: "/me/submissions", label: "我的提交" },
   { href: "/me/favorites", label: "我的收藏" },
   { href: "/me/ratings", label: "我的评分" },
   { href: "/me/reports", label: "我的举报" },
-  { href: "/me/downloads", label: "我的下载" },
-  { href: "/submit", label: "提交资源" },
 ];
 
 const NAV_STYLE = { "--pn-h": "48px", "--pn-inner": "40px" } as CSSProperties;
 
-export function MeNav() {
+export function MeNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
+  const items = isAdmin
+    ? [...BASE_NAV_ITEMS, { href: "/admin", label: "后台管理" }]
+    : BASE_NAV_ITEMS;
 
   return (
     <PillNav
       ariaLabel="用户中心导航"
-      items={NAV_ITEMS}
+      items={items}
       activeHref={pathname}
       linkComponent={Link}
-      theme="light"
+      theme="dark"
       layout="joined"
       size="sm"
       surface="solid"
       itemStyle="plain"
       indicator="dot"
       hoverEffect="glide"
-      highlightColor="var(--primary)"
-      highlightTextColor="var(--surface)"
+      highlightColor="var(--accent)"
+      highlightTextColor="#06080d"
       barColor="var(--surface)"
       textColor="var(--ink-secondary)"
       intro={false}

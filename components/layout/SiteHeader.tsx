@@ -11,6 +11,7 @@ const getHeaderNavData = unstable_cache(
   async (): Promise<HeaderNavData> => {
     const [categories, picks] = await Promise.all([
       prisma.category.findMany({
+        where: { resources: { some: { status: "approved" } } },
         orderBy: [{ sort: "asc" }, { name: "asc" }],
         select: { id: true, name: true, slug: true },
         take: 20,

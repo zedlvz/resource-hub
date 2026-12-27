@@ -1,0 +1,272 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>html,body{margin:0;background:#000}</style>
+<script type="importmap">
+{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" width="2048" height="1536"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+
+const W = 2048, H = 1536;
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.14;
+
+const gl = renderer.getContext();
+const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+window.__gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "unknown";
+
+const loader = new THREE.TextureLoader();
+const matcaps = [];
+for (let i = 1; i <= 24; i += 1) {
+  matcaps.push(await new Promise((res) => {
+    loader.load("/matcaps/matcap-" + String(i).padStart(2, "0") + ".webp", (t) => { t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, () => res(null));
+  }));
+}
+
+const rgbe = new RGBELoader();
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+async function loadEnv(url) {
+  try {
+    const tex = await rgbe.loadAsync(url);
+    const env = pmrem.fromEquirectangular(tex).texture;
+    tex.dispose();
+    return env;
+  } catch (e) { return null; }
+}
+const envStudio = await loadEnv("/env/studio_small_09_1k.hdr");
+const envBlue = await loadEnv("/env/blue_photo_studio_1k.hdr");
+
+const NOISE = `
+float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+  return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),u.x), mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),u.x), u.y); }
+float fbm(vec2 p){ float v=0.0; float a=0.5; for(int i=0;i<4;i++){ v+=a*vnoise(p); p=mat2(0.8,0.6,-0.6,0.8)*p*2.03+vec2(7.1,3.3); a*=0.5; } return v; }
+`;
+const BG_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+function makeBg(pal, seed) {
+  const mat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: {
+      uBase: { value: new THREE.Vector3(...pal.base) },
+      uA: { value: new THREE.Vector3(...pal.a) },
+      uB: { value: new THREE.Vector3(...pal.b) },
+      uOff: { value: new THREE.Vector2(seed * 3.1, seed * 1.7) },
+      uCenter: { value: new THREE.Vector2(0.34 + (seed % 3) * 0.12, 0.0) },
+    },
+    vertexShader: BG_VERT,
+    fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uBase; uniform vec3 uA; uniform vec3 uB; uniform vec2 uOff; uniform vec2 uCenter;
+    ${NOISE}
+    void main(){
+      vec2 p = (vUv - 0.5) * vec2(1.333, 1.0);
+      vec2 q = vec2(fbm(p * 1.8 + uOff), fbm(p * 1.8 + uOff + vec2(4.2, 1.3)));
+      vec2 r = vec2(fbm(p * 2.6 + 2.0 * q + uOff * 0.7), fbm(p * 2.6 + 2.0 * q + vec2(8.3, 2.8)));
+      float smoke = fbm(p * 2.2 + 2.1 * r);
+      float wisp = smoothstep(0.34, 0.86, smoke);
+      vec3 col = uBase;
+      float g1 = exp(-length((p - uCenter) * vec2(1.25, 1.55)) * 2.6);
+      float g2 = exp(-length((p + vec2(0.38, 0.22)) * vec2(1.2, 1.4)) * 2.9);
+      col += uA * wisp * (0.22 + g1 * 0.95);
+      col += uB * pow(wisp, 1.6) * g2 * 0.85;
+      col += (uA * 0.5 + uB * 0.5) * pow(smoke, 3.0) * g1 * 0.5;
+      col *= 1.0 - 0.55 * smoothstep(0.42, 1.0, length(p));
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  m.frustumCulled = false;
+  m.renderOrder = -10;
+  return m;
+}
+
+const PALETTES = [
+  { base: [0.012, 0.008, 0.028], a: [0.44, 0.1, 0.52], b: [0.07, 0.32, 0.5] },
+  { base: [0.006, 0.014, 0.024], a: [0.08, 0.34, 0.5], b: [0.42, 0.12, 0.46] },
+  { base: [0.02, 0.006, 0.02], a: [0.52, 0.12, 0.34], b: [0.24, 0.12, 0.56] },
+  { base: [0.01, 0.006, 0.03], a: [0.3, 0.16, 0.62], b: [0.08, 0.42, 0.56] },
+  { base: [0.014, 0.01, 0.018], a: [0.46, 0.2, 0.4], b: [0.12, 0.4, 0.44] },
+  { base: [0.006, 0.016, 0.018], a: [0.06, 0.38, 0.42], b: [0.44, 0.1, 0.5] },
+];
+
+
+function glowTexture(inner, outer) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, inner); grd.addColorStop(0.35, inner.replace(/[\d.]+\)$/, "0.35)")); grd.addColorStop(1, outer);
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const GLOW_A = null;
+function addSoftbox(scene, pos, size, color, intensity) {
+  const tex = glowTexture(`rgba(${Math.round(color[0]*255)},${Math.round(color[1]*255)},${Math.round(color[2]*255)},1)`, "rgba(0,0,0,0)");
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: intensity }));
+  m.position.set(...pos); m.renderOrder = -5; scene.add(m); return m;
+}
+
+function glass(colorHex, attenHex, attenDist, thick, disp, irid) {
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(colorHex), metalness: 0, roughness: 0.03,
+    transmission: 1, thickness: thick, ior: 1.5, dispersion: disp,
+    iridescence: irid, iridescenceIOR: 1.32, clearcoat: 1, clearcoatRoughness: 0.05,
+    attenuationColor: new THREE.Color(attenHex), attenuationDistance: attenDist,
+    envMapIntensity: 2.3, specularIntensity: 1, clearcoatRoughness: 0.03,
+  });
+}
+function matcap(i) {
+  return new THREE.MeshMatcapMaterial({ map: matcaps[i % matcaps.length] || null });
+}
+
+function ribbonGeo(segU = 240, segV = 28, R = 0.98, twist = 1.35, wide = 0.36, thin = 0.075) {
+  const pos = [], uv = [], idx = [];
+  const P = (t, out) => out.set(R * Math.cos(t), R * Math.sin(t), 0.16 * Math.sin(2 * t + 0.4));
+  const c = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), W = new THREE.Vector3(), Th = new THREE.Vector3();
+  for (let i = 0; i <= segU; i += 1) {
+    const u = i / segU, t = u * Math.PI * 2;
+    P(t, c); P(t + 0.004, a); P(t - 0.004, b);
+    T.copy(a).sub(b).normalize();
+    N.set(Math.cos(t), Math.sin(t), 0.3 * Math.cos(2 * t)).normalize();
+    N.addScaledVector(T, -N.dot(T)).normalize();
+    B.crossVectors(T, N).normalize();
+    const phi = twist * t;
+    W.copy(N).multiplyScalar(Math.cos(phi)).addScaledVector(B, Math.sin(phi));
+    Th.copy(N).multiplyScalar(-Math.sin(phi)).addScaledVector(B, Math.cos(phi));
+    const sw = wide * (0.82 + 0.18 * Math.cos(2 * t + 0.7));
+    for (let j = 0; j <= segV; j += 1) {
+      const v = (j / segV) * Math.PI * 2;
+      pos.push(
+        c.x + W.x * Math.cos(v) * sw + Th.x * Math.sin(v) * thin,
+        c.y + W.y * Math.cos(v) * sw + Th.y * Math.sin(v) * thin,
+        c.z + W.z * Math.cos(v) * sw + Th.z * Math.sin(v) * thin,
+      );
+      uv.push(u, j / segV);
+    }
+  }
+  for (let i = 0; i < segU; i += 1) for (let j = 0; j < segV; j += 1) {
+    const a0 = i * (segV + 1) + j, b0 = a0 + segV + 1;
+    idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const GLASS_TONES = [
+  ["#e8f4ff", "#22427a", 1.0], ["#f6e9ff", "#5a2a9a", 0.95], ["#e6fff6", "#0f6a5a", 1.05],
+  ["#fff0e6", "#8a3a2e", 0.9], ["#eef3ff", "#2a3a8a", 1.0], ["#f0e6ff", "#6a2a8a", 0.9],
+];
+
+function buildScene(i) {
+  const pal = PALETTES[i % PALETTES.length];
+  const scene = new THREE.Scene();
+  scene.environment = i % 2 === 0 ? envStudio : (envBlue || envStudio);
+  scene.add(makeBg(pal, i + 1));
+  // 影棚柔光箱（透射采样源，让玻璃内部有真实亮部与色散高光）
+  addSoftbox(scene, [-2.9, 1.9, -2.6], 8.5, [1.0, 0.95, 0.86], 0.42);
+  addSoftbox(scene, [3.0, -1.1, -2.8], 8.0, [0.5 + pal.b[0] * 1.3, 0.66 + pal.b[1] * 1.3, 0.85 + pal.b[2] * 1.2], 0.36);
+  addSoftbox(scene, [1.2, 2.6, -3.0], 6.0, [0.7 + pal.a[0] * 1.2, 0.62 + pal.a[1] * 1.1, 0.85 + pal.a[2] * 1.1], 0.26);
+  addSoftbox(scene, [-2.6, -2.0, -2.2], 5.0, [0.95, 0.84, 0.7], 0.22);
+
+  const group = new THREE.Group();
+  const tone = GLASS_TONES[i % GLASS_TONES.length];
+  const G1 = glass(tone[0], tone[1], tone[2], 1.3 + (i % 3) * 0.2, 4.5, 0.35);
+  const G2 = glass(tone[0], tone[2], 0.85, 0.9, 2.2, 0.6);
+  const M1 = matcap(i);
+  const M2 = matcap(i * 5 + 7);
+
+  const kind = i % 4;
+  if (kind === 0) {
+    // 大开口玻璃环 + 内嵌虹彩珠 + 细环
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.28, 64, 240), G1);
+    ring.scale.set(1, 0.92, 0.72); ring.rotation.set(0.55, -0.35, 0.22);
+    group.add(ring);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 64, 48), M1);
+    orb.position.set(0.12, -0.08, 0.2); group.add(orb);
+    const thin = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.06, 32, 200), G2);
+    thin.rotation.set(0.2, 0.5, 0.9); group.add(thin);
+    const bead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 2), M2);
+    bead.position.set(-0.96, 0.7, 0.25); group.add(bead);
+  } else if (kind === 1) {
+    // 多面体水晶簇 + 玻璃棱柱底盘
+    const prismCore = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 1.75, 6, 1), G1);
+    prismCore.rotation.set(0.12, 0.5, 0.08); group.add(prismCore);
+    const prismCore2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.4, 1.2, 6, 1), G2);
+    prismCore2.position.set(-0.62, -0.18, 0.22); prismCore2.rotation.set(0.1, 0.2, 0.42); group.add(prismCore2);
+    const prismCore3 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.0, 6, 1), G1);
+    prismCore3.position.set(0.58, -0.36, 0.28); prismCore3.rotation.set(-0.14, 0.9, -0.46); group.add(prismCore3);
+    const orbC = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 2), M1);
+    orbC.position.set(0.05, 0.55, 0.42); group.add(orbC);
+    const octC = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), M2);
+    octC.position.set(-0.82, 0.62, 0.2); octC.scale.set(0.8, 1.4, 0.8); group.add(octC);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.34, 0.09, 64), G2);
+    disc.position.set(0, -1.12, 0.1); disc.rotation.x = 0.25; group.add(disc);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 40), M2);
+    orb.position.set(0.92, -0.42, 0.42); group.add(orb);
+  } else if (kind === 2) {
+    // 层叠透明棱镜圆片 + 虹彩内核
+    for (let k = 0; k < 5; k += 1) {
+      const plate = new THREE.Mesh(new RoundedBoxGeometry(1.55 - k * 0.13, 0.16, 1.2 - k * 0.1, 4, 0.05), k % 2 ? G2 : G1);
+      plate.position.set((k - 2) * 0.05, -0.75 + k * 0.36, (k % 2) * 0.16);
+      plate.rotation.set(0.16, 0.35 + k * 0.22, 0.12 - k * 0.04);
+      group.add(plate);
+    }
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 64, 48), M1);
+    orb.position.set(0.06, 0.1, 0.08); group.add(orb);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.075, 32, 180), G1);
+    halo.rotation.set(0.5, 0.3, 0.2); halo.position.y = 0.1; group.add(halo);
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 32), M2);
+    bead.position.set(-0.85, 0.48, 0.36); group.add(bead);
+  } else {
+    // 螺旋扭曲玻璃带 + 虹彩球
+    const band = new THREE.Mesh(ribbonGeo(260, 30, 1.0, 1.35, 0.4, 0.085), G1);
+    band.rotation.set(0.42, -0.38, 0.2); group.add(band);
+    const band2 = new THREE.Mesh(ribbonGeo(220, 24, 0.74, -1.9, 0.22, 0.06), G2);
+    band2.rotation.set(1.05, 0.5, -0.35); band2.position.set(0.18, 0.02, 0.24); group.add(band2);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.38, 64, 48), M1);
+    orb.position.set(-0.06, 0.02, 0.34); group.add(orb);
+    const bead = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), M2);
+    bead.position.set(0.96, 0.62, 0.2); group.add(bead);
+  }
+
+  group.rotation.y = -0.25 + (i % 5) * 0.12;
+  group.rotation.x = 0.06 + ((i % 3) - 1) * 0.05;
+  group.scale.setScalar(1.04);
+  scene.add(group);
+
+  const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(3, 4, 5); scene.add(key);
+  const key2 = new THREE.DirectionalLight(new THREE.Color(0.7, 0.85, 1.0), 1.6); key2.position.set(-4, 2, 4); scene.add(key2);
+  const rim = new THREE.PointLight(new THREE.Color(pal.b[0] * 4 + 0.4, pal.b[1] * 4 + 0.4, pal.b[2] * 4 + 0.5), 70, 16); rim.position.set(-3, 1.5, 2.5); scene.add(rim);
+  const rim2 = new THREE.PointLight(new THREE.Color(pal.a[0] * 4 + 0.5, pal.a[1] * 4 + 0.3, pal.a[2] * 4 + 0.5), 55, 16); rim2.position.set(2.5, -2, 3); scene.add(rim2);
+
+  const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 50);
+  cam.position.set(0.1 * Math.sin(i), 0.12 * Math.cos(i * 0.7), 6.4);
+  cam.lookAt(0, 0, 0);
+  return { scene, cam };
+}
+
+window.__renderCard = (i) => {
+  const { scene, cam } = buildScene(i);
+  renderer.render(scene, cam);
+  return canvas.toDataURL("image/png");
+};
+window.__ready = true;
+</script>
+</body>
+</html>

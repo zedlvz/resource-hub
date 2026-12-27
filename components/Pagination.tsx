@@ -1,5 +1,4 @@
 import { PaginationBar } from "@/components/ui/pagination";
-import { PaginationMotion } from "@/components/effects/MotionPrimitives";
 
 type Props = {
   pathname: string;
@@ -22,11 +21,11 @@ function buildHref(
   return `${pathname}?${search.toString()}`;
 }
 
-export function Pagination({ pathname, params, page, pageSize, total, motion = false }: Props) {
+export function Pagination({ pathname, params, page, pageSize, total }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) return null;
 
-  const bar = (
+  return (
     <PaginationBar
       page={page}
       pageSize={pageSize}
@@ -34,5 +33,4 @@ export function Pagination({ pathname, params, page, pageSize, total, motion = f
       hrefForPage={(target) => buildHref({ pathname, params }, target)}
     />
   );
-  return motion ? <PaginationMotion>{bar}</PaginationMotion> : bar;
 }

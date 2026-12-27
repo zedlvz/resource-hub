@@ -61,9 +61,12 @@ export default function HistoryPage() {
       </div>
 
       {!mounted ? (
-        <Card className="p-6 text-sm text-ink-muted">正在读取本地浏览记录…</Card>
+        <Card className="border-white/10 bg-surface p-6 text-sm text-ink-muted">
+          正在读取本地浏览记录…
+        </Card>
       ) : items.length === 0 ? (
         <EmptyState
+          className="rounded-md border border-white/10 bg-surface"
           title="暂无浏览历史"
           description="打开任意资源详情页后，会自动记录在这里，方便下次找回。"
           action={
@@ -76,7 +79,7 @@ export default function HistoryPage() {
         <ul className="space-y-3" aria-label="浏览历史列表">
           {items.map((item) => (
             <li key={item.id}>
-              <Card className="flex items-start gap-4 p-4 transition-colors hover:border-line-strong sm:p-5">
+              <Card className="flex items-start gap-4 border-white/10 bg-surface p-4 transition-colors duration-200 hover:border-white/[0.24] sm:p-5">
                 <ResourceIcon
                   name={item.name}
                   iconUrl={item.iconUrl}

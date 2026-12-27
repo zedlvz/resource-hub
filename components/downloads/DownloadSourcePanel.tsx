@@ -130,7 +130,7 @@ export function DownloadSourcePanel({ resourceId, isLoggedIn }: Props) {
 
   if (!isLoggedIn) {
     return (
-      <Card>
+      <Card className="border-white/10 bg-[#0b0e13]">
         <CardHeader>
           <CardTitle>下载线路</CardTitle>
         </CardHeader>
@@ -138,7 +138,12 @@ export function DownloadSourcePanel({ resourceId, isLoggedIn }: Props) {
           <p className="text-13 text-ink-secondary">登录后可使用本地小助手高速下载与自动解压安装</p>
           <div>
             <Button asChild>
-              <Link href="/login">前往登录</Link>
+              <Link
+                href={`/login?next=${encodeURIComponent(`/resources/${resourceId}`)}`}
+                prefetch={false}
+              >
+                前往登录
+              </Link>
             </Button>
           </div>
         </CardContent>

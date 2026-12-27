@@ -52,7 +52,7 @@ export function HeroSearch({ className, variant = "default" }: HeroSearchProps) 
         <button
           type="submit"
           disabled={pending}
-          className="h-9 shrink-0 rounded-full bg-white px-5 text-xs font-semibold tracking-wider text-black transition-colors hover:bg-[#d6e0ff] disabled:opacity-60"
+          className="h-9 shrink-0 rounded-md bg-white px-5 text-xs font-semibold tracking-wider text-black transition-colors hover:bg-white/85 disabled:opacity-60"
         >
           {pending ? "搜索中" : "SEARCH ↗"}
         </button>

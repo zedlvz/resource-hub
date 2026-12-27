@@ -31,3 +31,7 @@ yarn-error.log*
 /brand-preview/
 /.baseline-tmp.ts
 *.miora
+
+# local tool cache
+/.cache/
+

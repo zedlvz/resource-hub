@@ -3,6 +3,7 @@ import { seedPendingResources } from "./seed-pending";
 import { seedPendingTutorials } from "./seed-pending-tutorials";
 import { seedGithubExpansion } from "./seed-github-expansion";
 import { seedReferenceExpansion } from "./seed-reference-expansion";
+import { seedOdeSources } from "./seed-ode-sources";
 
 const prisma = new PrismaClient();
 
@@ -476,6 +477,7 @@ async function main() {
   await seedPendingTutorials(prisma);
   await seedGithubExpansion(prisma);
   await seedReferenceExpansion(prisma);
+  await seedOdeSources(prisma);
 }
 
 main()

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { displayCategoryName } from "@/lib/category-display";
 import { getProductCoverUrl } from "@/lib/product-media";
 import type { ResourceCardData } from "@/lib/resource-service";
 
@@ -84,16 +85,15 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
         </p>
       </div>
 
-      {/* 3D 弧形轮播舞台 */}
+      {/* 弧形轮播舞台：用 2D translate3d + scale 还原纵深叠层，避免 preserve-3d 逐帧重投影 */}
       <div
         className="relative z-10 mt-8 h-[250px] w-full sm:h-[360px] lg:h-[430px]"
-        style={{ perspective: "1500px" }}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") prev();
           if (e.key === "ArrowRight") next();
         }}
       >
-        <div className="relative h-full w-full [transform-style:preserve-3d]">
+        <div className="relative h-full w-full">
           {items.map((item, index) => {
             const offset = relativeOffset(index, active, count);
             const abs = Math.abs(offset);
@@ -101,30 +101,27 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
             const visible = abs <= 2;
 
             let x = "0px";
-            let z = "0px";
-            let ry = "0deg";
+            let scale = 1;
             let opacity = 0;
             if (abs === 0) {
               x = "0px";
-              z = "0px";
-              ry = "0deg";
+              scale = 1;
               opacity = 1;
             } else if (abs === 1) {
-              x = offset < 0 ? "clamp(-560px, -44vw, -210px)" : "clamp(210px, 44vw, 560px)";
-              z = "-230px";
-              ry = offset < 0 ? "-30deg" : "30deg";
-              opacity = 0.72;
+              x = offset < 0 ? "clamp(-540px, -42vw, -205px)" : "clamp(205px, 42vw, 540px)";
+              scale = 0.84;
+              opacity = 0.74;
             } else if (abs === 2) {
-              x = offset < 0 ? "clamp(-980px, -82vw, -380px)" : "clamp(380px, 82vw, 980px)";
-              z = "-480px";
-              ry = offset < 0 ? "-46deg" : "46deg";
-              opacity = 0.22;
+              x = offset < 0 ? "clamp(-920px, -76vw, -370px)" : "clamp(370px, 76vw, 920px)";
+              scale = 0.7;
+              opacity = 0.24;
             }
 
             return (
               <Link
                 key={item.id}
                 href={`/resources/${item.id}`}
+                prefetch={false}
                 onClick={(e) => {
                   if (!isCurrent) {
                     e.preventDefault();
@@ -133,11 +130,13 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
                 }}
                 aria-label={isCurrent ? `查看 ${item.name} 详情` : `切换到 ${item.name}`}
                 aria-current={isCurrent ? "true" : undefined}
+                aria-hidden={!visible}
                 tabIndex={visible && abs <= 1 ? 0 : -1}
-                className="group absolute left-1/2 top-1/2 block aspect-[16/9] w-[80vw] overflow-hidden rounded-sm border bg-[#0d1114] shadow-[0_35px_90px_rgba(0,0,0,0.7)] transition-[transform,opacity,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[64vw] lg:w-[min(60vw,800px)]"
+                className="group absolute left-1/2 top-1/2 block aspect-[16/9] w-[80vw] overflow-hidden rounded-sm border bg-[#0d1114] shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-[transform,opacity,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[64vw] lg:w-[min(60vw,800px)]"
                 style={{
-                  transform: `translate(-50%, -50%) translate3d(${x}, 0px, ${z}) rotateY(${ry})`,
+                  transform: `translate(-50%, -50%) translate3d(${x}, 0px, 0) scale(${scale})`,
                   opacity,
+                  visibility: visible ? "visible" : "hidden",
                   zIndex: 30 - abs * 10,
                   pointerEvents: visible ? "auto" : "none",
                   borderColor: isCurrent ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.14)",
@@ -154,6 +153,8 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
                     <img
                       src={cover}
                       alt={item.name}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      decoding="async"
                       className="h-full w-full object-cover"
                       draggable={false}
                     />
@@ -174,7 +175,7 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
             type="button"
             onClick={prev}
             aria-label="上一个精选作品"
-            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/60 lab-font-mono text-lg text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white hover:text-black"
+            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/85 lab-font-mono text-lg text-white transition-colors hover:border-white hover:bg-white hover:text-black"
           >
             ←
           </button>
@@ -182,7 +183,7 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
             type="button"
             onClick={next}
             aria-label="下一个精选作品"
-            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/60 lab-font-mono text-lg text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white hover:text-black"
+            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/25 bg-black/85 lab-font-mono text-lg text-white transition-colors hover:border-white hover:bg-white hover:text-black"
           >
             →
           </button>
@@ -195,21 +196,18 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 lab-font-mono text-xs text-white/60">
             <span className="tabular-nums text-white/85">{formatDate(current.createdAt)}</span>
             <span className="text-white/40">|</span>
-            <span>{current.category.name}</span>
+            <span>{displayCategoryName(current.category.slug, current.category.name)}</span>
             {current.version ? <span className="text-white/45">{current.version}</span> : null}
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            <Link
-              href={`/resources/${current.id}`}
-              className="transition-colors hover:text-[#8fb0ff]"
-            >
+            <Link href={`/resources/${current.id}`} className="transition-colors hover:text-white">
               {current.name}
             </Link>
           </h2>
           <p className="mt-2 line-clamp-1 text-sm text-[#cecece]">{current.tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <span className="rounded-sm border border-white/25 px-2.5 py-0.5 lab-font-mono text-[10px] text-white/80">
-              {current.category.name}
+              {displayCategoryName(current.category.slug, current.category.name)}
             </span>
             {current.resourceTags.slice(0, 3).map(({ tag }) => (
               <span
@@ -225,7 +223,7 @@ export function LabWorksGallery({ items }: { items: ResourceCardData[] }) {
         <div className="flex flex-col items-start gap-4 lg:items-end">
           <Link
             href="/resources"
-            className="lab-font-mono text-xs tracking-wider text-white/85 transition-colors hover:text-[#8fb0ff]"
+            className="lab-font-mono text-xs tracking-wider text-white/85 transition-colors hover:text-white"
           >
             More Works ↗
           </Link>

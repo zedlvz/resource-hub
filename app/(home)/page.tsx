@@ -1,43 +1,53 @@
 import Link from "next/link";
 
-import { LabHero } from "@/components/home/lab/LabHero";
-import { LabVisionSection } from "@/components/home/lab/LabVisionSection";
-import { LabWorksGallery } from "@/components/home/lab/LabWorksGallery";
-import { Reveal } from "@/components/home/lab/Reveal";
-import { HotTenList } from "@/components/home/HotTenList";
-import { ResourceCard } from "@/components/ResourceCard";
-import { EmptyState } from "@/components/ui/empty-state";
+import { SpatialHeroHud } from "@/components/spatial/hud/SpatialHeroHud";
+import { HomeActSync } from "@/components/spatial/world/HomeActSync";
+import { displayCategoryName } from "@/lib/category-display";
 import { prisma } from "@/lib/db";
-import { getCategorySummaries, getHotTenResources } from "@/lib/home-service";
-import { listResources, RESOURCE_CARD_SELECT, type ResourceCardData } from "@/lib/resource-service";
-import { WEEKLY_PICK_IDS } from "@/lib/weekly-picks";
+import { listResources, RESOURCE_CARD_SELECT } from "@/lib/resource-service";
 
 export const dynamic = "force-dynamic";
 
-const SECTION_SIZE = 3;
-
-function dedupeTop(items: ResourceCardData[], limit: number) {
-  const seen = new Set<string>();
-  const out: ResourceCardData[] = [];
-  for (const item of items) {
-    if (seen.has(item.id)) continue;
-    seen.add(item.id);
-    out.push(item);
-    if (out.length >= limit) break;
-  }
-  return out;
-}
+const ACT_SIZE = 3;
 
 export default async function HomePage() {
-  const [featured, latest, hot, categories, stats, weeklyPicks, hotTen] = await Promise.all([
+  const [featured, aiTools, skills, methods, categories, , categoryCounts] = await Promise.all([
     prisma.resource.findMany({
       where: { status: "approved", featured: true },
       orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-      take: SECTION_SIZE,
+      take: ACT_SIZE,
       select: RESOURCE_CARD_SELECT,
     }),
-    listResources({ sort: "latest", page: 1, pageSize: SECTION_SIZE }),
-    listResources({ sort: "hot", page: 1, pageSize: SECTION_SIZE }),
+    listResources({
+      keyword: "",
+      category: "ai-tools",
+      type: "",
+      platform: "",
+      license: "",
+      sort: "hot",
+      page: 1,
+      pageSize: ACT_SIZE,
+    }),
+    listResources({
+      keyword: "",
+      category: "doubao-skills",
+      type: "",
+      platform: "",
+      license: "",
+      sort: "latest",
+      page: 1,
+      pageSize: ACT_SIZE,
+    }),
+    listResources({
+      keyword: "",
+      category: "tutorials",
+      type: "",
+      platform: "",
+      license: "",
+      sort: "rating",
+      page: 1,
+      pageSize: ACT_SIZE,
+    }),
     prisma.category.findMany({
       orderBy: [{ sort: "asc" }, { name: "asc" }],
       select: { id: true, name: true, slug: true, isFeatured: true },
@@ -47,201 +57,141 @@ export default async function HomePage() {
       _count: { _all: true },
       _sum: { ratingCount: true, viewsCount: true },
     }),
-    prisma.resource.findMany({
-      where: { id: { in: WEEKLY_PICK_IDS }, status: "approved" },
-      select: RESOURCE_CARD_SELECT,
+    prisma.resource.groupBy({
+      by: ["categoryId"],
+      where: { status: "approved" },
+      _count: { _all: true },
     }),
-    getHotTenResources(),
   ]);
 
-  const summaries = await getCategorySummaries(categories);
-
-  const statsItems = [
-    { label: "已收录", value: stats._count._all },
-    { label: "累计评分", value: stats._sum.ratingCount ?? 0 },
-    { label: "累计浏览", value: stats._sum.viewsCount ?? 0 },
-  ];
-
-  // 选品画廊优先用本周选品（自带真实产品封面）；界面感强的产品排前，Logo 类封面靠后
-  const GALLERY_PRIORITY = [
-    "open-webui",
-    "uptime-kuma",
-    "immich",
-    "rustdesk",
-    "joplin",
-    "comfyui",
-    "ripgrep",
-    "ollama",
-  ];
-  const orderedPicks = [...weeklyPicks].sort((a, b) => {
-    const rank = (name: string) => {
-      const n = name.toLowerCase();
-      const idx = GALLERY_PRIORITY.findIndex((p) => n.includes(p));
-      return idx === -1 ? 99 : idx;
-    };
-    return rank(a.name) - rank(b.name);
-  });
-  const galleryItems =
-    orderedPicks.length > 0 ? orderedPicks : dedupeTop([...featured, ...hot.items], 8);
-
-  const newsItems = latest.items.slice(0, 3).map((item) => ({
-    id: item.id,
-    name: item.name,
-    createdAt: item.createdAt.toISOString(),
-  }));
-
-  const sections = [
+  const countByCategoryId = new Map(categoryCounts.map((row) => [row.categoryId, row._count._all]));
+  const acts = [
     {
-      key: "featured",
-      title: "精选资源",
+      no: "02 — ARCHIVE",
+      kicker: "六边形金属圆盘 / HEX DISC ARRAY",
+      title: "一座会呼吸的档案圆盘",
+      body: "500 余片六边形拉丝金属圆片按同心波纹起伏，鼠标靠近时隆起让出中心光核。每一下点击，都从圆盘涟漪里翻开新的档案。",
+      primary: { href: "/resources", label: "ENTER ARCHIVE →" },
       items: featured,
-      href: "/resources?sort=rating",
+      more: { href: "/resources?sort=rating", label: "精选资源 ↗" },
     },
     {
-      key: "latest",
-      title: "最新收录",
-      items: latest.items,
-      href: "/resources?sort=latest",
+      no: "03 — AI & MODELS",
+      kicker: "磁流液态金属 / FERROFLUID CHROME",
+      title: "AI 与模型前沿",
+      body: "液态金属球面朝指针隆起 12 瓣磁流尖刺，像当下模型浪潮一样不断变形。这里收录正在改变工作方式的 AI 工具。",
+      primary: { href: "/resources?category=ai-tools", label: "进入 AI 工具 →" },
+      items: aiTools.items,
+      more: { href: "/resources?category=ai-tools", label: "全部 AI 工具 ↗" },
     },
     {
-      key: "hot",
-      title: "热门浏览",
-      items: hot.items,
-      href: "/resources?sort=hot",
+      no: "04 — SKILL & WORKFLOW",
+      kicker: "极光流光丝带 / AURORA SILK RIBBONS",
+      title: "SKILL 与创意工作流",
+      body: "18 条极光丝带由十万余颗粒子实时编织，指针划过便被拨开成流。把零散的技巧串成工作流的，是这些被反复验证过的 SKILL。",
+      primary: { href: "/resources?category=doubao-skills", label: "进入 SKILL 分类 →" },
+      items: skills.items,
+      more: { href: "/resources?category=doubao-skills", label: "全部 SKILL ↗" },
+    },
+    {
+      no: "05 — METHOD",
+      kicker: "悬浮玻璃晶格 / GLASS LATTICE MATRIX",
+      title: "工具之外，还有方法",
+      body: "125 块玻璃方块在三维晶格里起伏呼吸，靠近时轻轻弹开。比工具更耐用的，是教程、开源实践与一套可复用的方法。",
+      primary: { href: "/resources", label: "进入资源画廊 →" },
+      items: methods.items,
+      more: { href: "/resources?category=tutorials", label: "全部教程 ↗" },
     },
   ];
 
   return (
-    <div className="lab-theme bg-black text-white">
-      <LabHero news={newsItems} stats={statsItems} />
+    <div className="relative w-full text-white">
+      <HomeActSync />
+      <SpatialHeroHud />
 
-      <LabWorksGallery items={galleryItems} />
-
-      <LabVisionSection />
-
-      {/* 资源索引区：保留搜索优先与信息密度，统一冷黑蓝实验室视觉 */}
-      <div id="index" className="space-y-20 bg-[#030507] px-5 py-24 sm:px-10 lg:px-16">
-        <Reveal className="mx-auto max-w-[1360px]">
-          <section aria-labelledby="lab-categories" className="w-full">
-            <div className="mb-6 flex items-end justify-between gap-4">
-              <div>
-                <p className="lab-font-mono text-[10px] tracking-[0.22em] text-white/45">
-                  03 — DIRECTORY
-                </p>
-                <h2
-                  id="lab-categories"
-                  className="mt-2 text-2xl font-semibold tracking-tight text-white"
-                >
-                  分类入口
-                </h2>
-              </div>
+      {acts.map((act, i) => (
+        <section
+          key={act.no}
+          data-home-act={i + 1}
+          data-active={i === 0 ? "1" : "0"}
+          aria-labelledby={`home-act-title-${i + 1}`}
+          className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden px-5 pb-12 pt-28 sm:px-10 sm:pb-16 lg:px-16"
+        >
+          <div
+            data-act-body=""
+            className="max-w-[min(92vw,560px)]"
+            style={{
+              opacity: 0,
+              pointerEvents: "none",
+              transform: "translateY(16px)",
+              transition: "opacity .5s ease, transform .5s ease",
+            }}
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-white/45">
+              {act.no}
+            </p>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.26em] text-white/40">
+              {act.kicker}
+            </p>
+            <h2
+              id={`home-act-title-${i + 1}`}
+              className="mt-3 text-[clamp(34px,5.2vw,82px)] font-light leading-[0.95] tracking-[-0.045em] text-white"
+            >
+              {act.title}
+            </h2>
+            <p className="mt-4 max-w-[460px] text-[13px] leading-[1.85] text-white/65">
+              {act.body}
+            </p>
+            {act.items.length > 0 ? (
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[11px] tracking-[0.06em]">
+                {act.items.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`/resources/${item.id}`}
+                      className="text-white/75 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/70"
+                    >
+                      {item.name} ↗
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                href="/resources"
-                className="lab-font-mono text-xs text-white/70 transition-colors hover:text-white"
+                href={act.primary.href}
+                className="spatial-pill inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white/[0.06] px-6 font-mono text-[11px] uppercase tracking-[0.22em] text-white/90 backdrop-blur-xl transition-all duration-300 hover:border-white/75 hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                All Resources ↗
+                {act.primary.label}
+              </Link>
+              <Link
+                href={act.more.href}
+                className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white"
+              >
+                {act.more.label}
               </Link>
             </div>
-
-            {categories.length === 0 ? (
-              <EmptyState
-                kind="empty"
-                tone="dusk"
-                title="暂无分类"
-                description="分类创建后会显示在这里。"
-                className="py-8"
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                {categories.map((category, index) => (
-                  <Link
-                    key={category.id}
-                    href={`/resources?category=${encodeURIComponent(category.slug)}`}
-                    className="group flex flex-col justify-between border border-dusk-line bg-dusk-surface p-4 transition-colors hover:border-white/60 hover:bg-[#141b24]"
-                  >
-                    <div className="flex items-center justify-between lab-font-mono text-[10px] text-white/45 group-hover:text-white/80">
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                      <span className="tabular-nums">
-                        {String(summaries[category.slug]?.count ?? 0).padStart(3, "0")}
-                      </span>
-                    </div>
-                    <p className="mt-5 truncate text-sm font-medium text-white group-hover:text-[#8fb0ff]">
-                      {category.name}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        </Reveal>
-
-        {hotTen.length > 0 ? (
-          <Reveal className="mx-auto max-w-[1360px]">
-            <section aria-labelledby="lab-hot-ten" className="w-full">
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="lab-font-mono text-[10px] tracking-[0.22em] text-white/45">
-                    04 — TRENDING
-                  </p>
-                  <h2
-                    id="lab-hot-ten"
-                    className="mt-2 text-2xl font-semibold tracking-tight text-white"
-                  >
-                    10 日热榜
-                  </h2>
-                </div>
-                <p className="lab-font-mono text-[11px] text-white/45">
-                  近 10 日浏览优先，不足 10 条按累计热度补齐
-                </p>
-              </div>
-              <HotTenList items={hotTen} />
-            </section>
-          </Reveal>
-        ) : null}
-
-        <div className="mx-auto max-w-[1360px] space-y-16">
-          {sections.map((section, sIdx) => (
-            <Reveal key={section.key}>
-              <section id={`home-${section.key}`} aria-labelledby={`home-${section.key}`}>
-                <div className="mb-5 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="lab-font-mono text-[10px] tracking-[0.22em] text-white/45">
-                      {String(5 + sIdx).padStart(2, "0")} — COLLECTION
-                    </p>
-                    <h2
-                      id={`home-${section.key}`}
-                      className="mt-2 text-2xl font-semibold tracking-tight text-white"
+            {i === 3 ? (
+              <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">
+                {categories
+                  .filter((c) => (countByCategoryId.get(c.id) ?? 0) > 0)
+                  .slice(0, 8)
+                  .map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/resources?category=${encodeURIComponent(c.slug)}`}
+                      className="hover:text-white"
                     >
-                      {section.title}
-                    </h2>
-                  </div>
-                  <Link
-                    href={section.href}
-                    className="lab-font-mono text-xs text-white/70 transition-colors hover:text-white"
-                  >
-                    More ↗
-                  </Link>
-                </div>
-                {section.items.length === 0 ? (
-                  <EmptyState
-                    kind="empty"
-                    tone="dusk"
-                    title={`暂无${section.title}`}
-                    description="资源通过审核后会出现在这里。"
-                    className="py-8"
-                  />
-                ) : (
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {section.items.map((resource) => (
-                      <ResourceCard key={resource.id} resource={resource} />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </Reveal>
-          ))}
-        </div>
-      </div>
+                      {displayCategoryName(c.slug, c.name)}
+                      <span className="ml-1 tabular-nums text-white/30">
+                        {countByCategoryId.get(c.id) ?? 0}
+                      </span>
+                    </Link>
+                  ))}
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

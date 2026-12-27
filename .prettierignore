@@ -20,3 +20,9 @@ batch6b-followup-brief.md
 batch6c-resource-candidates-brief.md
 batch6c-pending-seed-instruction.md
 .baseline-tmp.ts
+
+# generated data / offline render pages
+.cache
+public/icons-cache/icon-manifest.json
+public/card-art/card-art-manifest.json
+scripts/card-render

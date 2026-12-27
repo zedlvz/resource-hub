@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, Download, KeyRound, Unlink } from "lucide-react";
 
+import { ResourceIcon } from "@/components/ResourceIcon";
 import { DownloadTaskCard, type TaskAction } from "@/components/downloads/DownloadTaskCard";
 import {
   formatRelativeTime,
@@ -44,10 +45,20 @@ const ACTIVE_STATUS_SET = new Set([
   "extracted_ready_install",
 ]);
 
+type LinkedResourceItem = {
+  id: string;
+  name: string;
+  tagline: string;
+  iconUrl: string | null;
+  categoryName: string;
+  provider: string;
+};
+
 type Props = {
   assistantSha256: string;
   assistantSizeLabel: string;
   assistantRepoUrl: string;
+  linkedResources?: LinkedResourceItem[];
 };
 
 function formatRemaining(seconds: number): string {
@@ -61,6 +72,7 @@ export function DownloadsCenterClient({
   assistantSha256,
   assistantSizeLabel,
   assistantRepoUrl,
+  linkedResources = [],
 }: Props) {
   const [tasks, setTasks] = useState<DownloadTaskItem[]>([]);
   const [devices, setDevices] = useState<DownloadDeviceItem[]>([]);
@@ -460,6 +472,38 @@ export function DownloadsCenterClient({
           </CardContent>
         </Card>
       </section>
+
+      {linkedResources.length > 0 ? (
+        <section className="space-y-3" aria-label="已接入高速下载的资源">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">
+              已接入高速下载的资源（{linkedResources.length} 个）
+            </h3>
+            <span className="text-12 text-ink-muted">
+              点进详情页 → 在「高速下载」卡片点「下载到电脑」
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {linkedResources.map((item) => (
+              <Link
+                key={item.id}
+                href={`/resources/${item.id}`}
+                className="flex items-start gap-3 rounded-md border border-line bg-surface p-3.5 transition-colors hover:border-primary"
+              >
+                <ResourceIcon name={item.name} iconUrl={item.iconUrl} />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium text-ink">{item.name}</span>
+                    <Badge variant="secondary">{item.provider}</Badge>
+                  </div>
+                  <p className="line-clamp-1 text-12 text-ink-secondary">{item.tagline}</p>
+                  <p className="text-11 text-ink-muted">{item.categoryName} · 查看线路 →</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-3" aria-label="我的下载任务">
         <div className="flex flex-wrap gap-1.5">

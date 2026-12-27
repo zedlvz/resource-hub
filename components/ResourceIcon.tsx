@@ -10,10 +10,12 @@ export function ResourceIcon({
   name,
   iconUrl,
   className,
+  loading = "lazy",
 }: {
   name: string;
   iconUrl: string | null;
   className?: string;
+  loading?: "lazy" | "eager";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const localLogo = getProductLogoUrl({ name });
@@ -33,7 +35,7 @@ export function ResourceIcon({
         alt=""
         width={36}
         height={36}
-        loading="lazy"
+        loading={loading}
         onError={() => setFailedSrc(src)}
         className={cn(
           "size-9 shrink-0 rounded-sm border border-line bg-subtle object-contain",
